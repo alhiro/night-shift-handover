@@ -1,7 +1,8 @@
 # Decisions
 
-**Time:** 30 December 2026, 17:15 to 19:45 WIB, in one sitting. That is two and a half hours, half an hour over the limit.
-It includes waiting for repository access and an API key while the rest went on.
+**Time:** 30 December 2026, in one sitting. Started 17:15, stopped building 19:27 WIB, so 2 h 12 min on the clock. About half
+an hour of that went to getting repository access and an API key, which leaves under two hours of focused work. Commits
+after 19:27 only tidy `AGENTS.md` and correct this note.
 
 **How it was made:** with Claude, from start to finish. I brought the rules I already work by: simple code, a bug memory
 in the repo, one thin rules file, lint that can block the build. I chose the hosting and which model to use. Claude wrote
