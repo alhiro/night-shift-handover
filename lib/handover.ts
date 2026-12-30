@@ -5,7 +5,7 @@ import type { Log } from './log.ts'
 import type { Ask } from './reader.ts'
 import { isOpen, last, linkThreads, prioritise, stateOf, type Priority, type State, type Thread } from './threads.ts'
 import { addDays, nightLabel } from './time.ts'
-import { TOPICS } from './topics.ts'
+import { findAreas, TOPICS } from './topics.ts'
 
 export interface Item {
   id: string
@@ -48,9 +48,10 @@ function titleOf(threads: Thread[]): string {
   const guest = entries.findLast((entry) => entry.event?.guest)?.event?.guest
   const type = entries.at(-1)!.event?.type?.replaceAll('_', ' ')
 
-  let place = needsRoom ? 'Room not recorded' : 'Hotel'
+  let place = needsRoom ? 'Room not recorded' : (entries.flatMap((entry) => findAreas(entry.text))[0] ?? 'hotel')
   if (rooms.length > 0) place = `Room${rooms.length > 1 ? 's' : ''} ${join(rooms)}`
-  else if (near) place = `Near room ${near}`
+  else if (near) place += `, near room ${near}`
+  place = place[0]!.toUpperCase() + place.slice(1)
   // A broken aircon belongs to the room. The guest may have been moved.
   if (guest && rooms.length < 2 && !building && topic !== 'aircon') place += `, ${guest}`
   return `${place}: ${topic === 'other' && type ? type : (thing ?? label)}`
@@ -134,7 +135,7 @@ export async function buildHandover(request: HandoverRequest, ask: Ask | null, l
     .map(({ item }) => item)
 
   const flagged = items.filter((item) => item.flags.length > 0).length
-  if (flagged > 0) warnings.push(`${flagged} of ${items.length} items have incomplete or conflicting records. See their flags.`)
+  if (flagged > 0) warnings.push(`${flagged} of ${items.length} items rest on incomplete or conflicting records. Read the "Check" lines on them.`)
 
   const shown = new Set(items.flatMap((item) => item.refs))
   const sources: Record<string, Source> = {}

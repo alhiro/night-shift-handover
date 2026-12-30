@@ -17,13 +17,20 @@ interface TopicInfo {
 }
 
 export const LEAVING =
-  /\bguests? (is |are )?leaving|\bleaving (at |by )?\d|\b(checks?|checking) out\b|\bbefore check-?out\b|\bflight\b|退房|赶飞机/i
+  /\bguests? (is |are )?leaving|\bleaving (at |by )?\d|\b(checks?|checking) out\b|\bbefore check-?out\b|\bflight\b|\bto the airport\b|退房|赶飞机/i
 
 const topics = {
   message: {
     label: 'guest note',
     words: /\b(handed in|left|passed) (us )?an? (\w+ )?(note|letter|message)\b/i,
     action: 'Read the note and decide. Nothing in it has been approved.',
+  },
+  passport: {
+    label: 'passport reporting',
+    words: /\bpassports?\b(?!.*\b(stolen|lost)\b).*\b(scan\w*|submit\w*|report\w*)\b|\bimmigration\b|护照.*(扫描|申报)/is,
+    action: 'Scan the missing passports and submit them to immigration.',
+    cases: [[/\boffline\b(?!.*back online)/is, 'Check if the scanner works again, then scan and submit the missing passports.']],
+    building: true,
   },
   safety: {
     label: 'safety',
@@ -49,13 +56,6 @@ const topics = {
     cases: [[LEAVING, 'Get maintenance or the safe company to open it, and confirm when the guest leaves.']],
     needsRoom: true,
   },
-  passport: {
-    label: 'passport reporting',
-    words: /\bpassports?\b.*\b(scan\w*|submit\w*|report\w*)\b|\bimmigration\b|护照.*(扫描|申报)/is,
-    action: 'Scan these passports and submit them to immigration.',
-    cases: [[/\boffline\b(?!.*back online)/is, 'Check if the scanner works again, then scan and submit these passports.']],
-    building: true,
-  },
   occupancy: {
     label: 'room record',
     words: /\bnot slept in\b|\bno luggage\b|\b(nobody|no one)('s| has) been\b|\blooks (empty|vacant|unused)\b|\bchecked out early\b/i,
@@ -67,6 +67,13 @@ const topics = {
     words: /\b(damage\w*|cracked|smashed|broken by)\b/i,
     action: 'Decide on the damage charge.',
     cases: [[/\bno (photos?|manager approval|approval)\b|\bpropos/i, 'Do not charge yet. Get photos and a manager decision first.']],
+    needsRoom: true,
+  },
+  charge: {
+    label: 'charge',
+    words: /\bno-?show\b|\bdisput\w*|\b(over|double )charg\w*|\bcharged (\w+ )?twice\b/i,
+    action: 'Decide whether to apply the charge.',
+    cases: [[/disput|cancel|twice|double|overcharg/i, "Check the guest's claim before the charge is confirmed or reversed."]],
     needsRoom: true,
   },
   refund: {
@@ -83,13 +90,6 @@ const topics = {
     label: 'deposit',
     words: /\bdeposit\b(?! (\w{2,3} )?[\d.,]* ?(was |is )?(taken|collected|paid))|押金(?!已)/i,
     action: 'Collect the deposit, or let finance decide, before the guest checks out.',
-    needsRoom: true,
-  },
-  charge: {
-    label: 'charge',
-    words: /\bno-?show\b|\bdisput\w*|\b(over|double )charg\w*/i,
-    action: 'Decide whether to apply the charge.',
-    cases: [[/disput|cancel/i, "Check the guest's claim before the charge is confirmed or reversed."]],
     needsRoom: true,
   },
   leak: {
@@ -119,7 +119,7 @@ const topics = {
   },
   noise: {
     label: 'noise complaint',
-    words: /\b(noise|noisy|loud|party)\b|吵|\b(berisik|bising)\b/i,
+    words: /\b(noise|noisy|loud|party|barking|shouting)\b|吵|\b(berisik|bising)\b/i,
     action: 'Follow up with the rooms involved.',
     needsRoom: true,
   },
@@ -175,9 +175,10 @@ export function findNear(text: string): string | null {
   return LANDMARK.exec(text)?.[1] ?? null
 }
 
-const AREA = /\b(\d+(?:st|nd|rd|th) floor|corridor|lobby|pool|gym|kitchen|car ?park|stairs?|roof|basement|laundry|restaurant)\b/gi
+const AREA =
+  /\b(?:\d+(?:st|nd|rd|th) floor )?(?:corridor|lobby|pool|gym|kitchen|car ?park|stairs?|roof|basement|laundry|restaurant)\b|\b\d+(?:st|nd|rd|th) floor\b/gi
 
-/** Parts of the building named in the text, such as "2nd floor" and "corridor". */
+/** Parts of the building named in the text, such as "2nd floor corridor". */
 export function findAreas(text: string): string[] {
   return (text.match(AREA) ?? []).map((area) => area.toLowerCase())
 }

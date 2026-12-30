@@ -23,7 +23,7 @@ const expected: Record<string, Row[]> = {
     ['pending', 'still_open', 'Room 309, Jaydeep Suthkumar: deposit', 'evt_0007', 'Still no deposit on file'],
     ['pending', 'still_open', 'Room not recorded: wifi', 'wifi kept dropping'],
     ['pending', 'still_open', 'Hotel: coffee machine', 'Coffee machine in the back'],
-    ['fyi', 'newly_resolved', 'Near room 215: water leak', 'evt_0008', 'carpet was getting soaked', 'evt_0013'],
+    ['fyi', 'newly_resolved', '2nd floor corridor, near room 215: water leak', 'evt_0008', 'carpet was getting soaked', 'evt_0013'],
   ],
   '2026-05-30': [
     ['act', 'still_open', 'Room 208: room safe', '保险箱打不开了'],
@@ -44,7 +44,7 @@ const expected: Record<string, Row[]> = {
     ['fyi', 'new_tonight', 'Room 108, Priya Nair: check-in', 'evt_0020'],
     ['fyi', 'new_tonight', 'Room 305: noise complaint', 'evt_0021'],
     ['fyi', 'new_tonight', 'Room 230, Hannah Lim: deposit', 'evt_0025'],
-    ['fyi', 'resolved_earlier', 'Near room 215: water leak', 'evt_0008', 'carpet was getting soaked', 'evt_0013'],
+    ['fyi', 'resolved_earlier', '2nd floor corridor, near room 215: water leak', 'evt_0008', 'carpet was getting soaked', 'evt_0013'],
   ],
 }
 

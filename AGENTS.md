@@ -12,10 +12,13 @@ handover for one morning. The page at `/` calls the same endpoint.
 | 1 | `lib/input.ts` | Reject bad input with a clear 4xx |
 | 2 | `lib/entries.ts` | Turn events and log text into one list of entries, each on its own night |
 | 3 | `lib/reader.ts` | Let the model read the log text, then check its answer against the log |
-| 4 | `lib/handover.ts` | Link entries across nights, decide state, priority and action |
-| 5 | `app/handover/route.ts` | HTTP, errors and logs |
+| 4 | `lib/threads.ts` | Link entries across nights, decide state and priority |
+| 5 | `lib/flags.ts` | Say what is incomplete or contradictory |
+| 6 | `lib/handover.ts` | Write the items, then check that everything is backed by the input |
+| 7 | `lib/handle.ts` | HTTP, errors and logs. `app/handover/route.ts` only calls it |
 
 `lib/topics.ts` holds the hotel knowledge: which words mean which topic, and the default action.
+`lib/gateway.ts` is the only file that talks to a model.
 
 ## Rules
 

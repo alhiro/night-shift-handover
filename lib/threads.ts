@@ -26,7 +26,7 @@ function sameMatter(thread: Thread, entry: Entry, room: string | null): boolean 
   if (near && entry.near) return near === entry.near
   const places = findAreas(entry.text)
   const known = thread.entries.flatMap((earlier) => findAreas(earlier.text))
-  return places.length === 0 || known.length === 0 || places.some((place) => known.includes(place))
+  return places.length === 0 || known.length === 0 || places.some((a) => known.some((b) => a.includes(b) || b.includes(a)))
 }
 
 const REPAIRS: Topic[] = ['aircon', 'leak', 'wifi', 'safe', 'equipment']
@@ -63,7 +63,9 @@ export function stateOf(thread: Thread, morning: string): State {
   return isOpen(thread) ? 'new_tonight' : 'resolved_earlier'
 }
 
-const URGENT = /\b(urgent\w*|asap|as soon as possible|first thing|immediately|right away)\b|尽快|紧急|\bsegera\b/i
+const URGENT = /\b(urgent\w*|asap|as soon as possible|first thing|immediately|right away|(call|needs?|please|must)\b.*\b(this morning|today))\b|尽快|紧急|\bsegera\b/i
+// A clock time between the handover and noon, such as "taxi at 08:30".
+const LATER_THIS_MORNING = /\b(0?[7-9]|1[01])(:\d{2} ?(am)?|(\.\d{2})? ?am)\b/i
 const MONEY: Topic[] = ['deposit', 'refund', 'charge', 'damage']
 
 /** An open matter is "act" or "pending", a closed one is "fyi". The rank sorts the list, most serious first. */
@@ -84,5 +86,6 @@ export function prioritise(thread: Thread, morning: string): { priority: Priorit
   if (topic === 'passport') return act(4, 'Legal reporting is outstanding.')
   if (topic === 'occupancy') return act(5, 'The system and what staff saw do not agree.')
   if (URGENT.test(text)) return act(5, 'The log asks for this first.')
+  if (LATER_THIS_MORNING.test(text) && last(thread).morning === morning) return act(5, 'It has a time later this morning.')
   return { priority: 'pending', rank: 10, reason: 'Open, but nothing in the log makes it urgent this morning.' }
 }

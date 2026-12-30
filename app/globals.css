@@ -153,6 +153,11 @@ article {
   border-color: #bcd6f0;
 }
 
+.newly_resolved {
+  background: #e7f4ea;
+  border-color: #b9dcc1;
+}
+
 .flag::before {
   content: 'Check: ';
   font-weight: 600;

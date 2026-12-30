@@ -5,10 +5,10 @@ import type { Handover, Item, Source } from '../lib/handover.ts'
 import type { Priority, State } from '../lib/threads.ts'
 import { addDays, dayLabel } from '../lib/time.ts'
 
-const GROUPS: { priority: Priority; title: string }[] = [
-  { priority: 'act', title: 'Act on first' },
-  { priority: 'pending', title: 'Pending' },
-  { priority: 'fyi', title: 'For your information' },
+const GROUPS: { priority: Priority; title: string; count: string }[] = [
+  { priority: 'act', title: 'Act on first', count: 'to act on first' },
+  { priority: 'pending', title: 'Pending', count: 'pending' },
+  { priority: 'fyi', title: 'For your information', count: 'for your information' },
 ]
 const STATES: Record<State, string> = {
   still_open: 'Still open',
@@ -19,7 +19,9 @@ const STATES: Record<State, string> = {
 
 /** Calls our own API and turns every failure into a message a person can read. */
 async function call<T>(url: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(url, options)
+  const response = await fetch(url, options).catch((reason: Error) => {
+    throw reason.name === 'AbortError' ? reason : new Error('The server could not be reached.')
+  })
   const body = await response.json().catch(() => null)
   if (response.ok && body) return body
   throw new Error([body?.error ?? `The server answered ${response.status}.`, ...(body?.details ?? [])].join(' '))
@@ -116,8 +118,9 @@ function HandoverView({ handover }: { handover: Handover }) {
   return (
     <>
       <p className="summary">
-        <strong>{hotel.name}</strong>, shift ended {dayLabel(morningDate)} at 07:00.{' '}
-        {groups.map((group) => `${group.items.length} ${group.title.toLowerCase()}`).join(' · ')}
+        <strong>{hotel.name}</strong>, shift ended {dayLabel(morningDate)} at 07:00.
+        <br />
+        {groups.map((group) => `${group.items.length} ${group.count}`).join(', ')}.
       </p>
       {warnings.length > 0 && (
         <ul className="warnings">
@@ -152,7 +155,7 @@ function ItemView({ item, sources }: { item: Item; sources: Record<string, Sourc
           {flag}
         </p>
       ))}
-      {item.priority !== 'pending' && <p className="detail">{item.detail}</p>}
+      <p className="detail">{item.detail}</p>
       <details>
         <summary>
           {item.refs.length === 1 ? 'Show the source' : `Show ${item.refs.length} sources`}

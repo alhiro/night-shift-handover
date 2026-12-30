@@ -50,17 +50,22 @@ For each entry:
 const HEDGE = /\b(assum\w+|guess|probably|presumably|hopefully|i think|should be (fine|ok|sorted))\b/i
 const NOT_DONE = /\b(not|never|still|no one|nobody|needs?|pending|waiting|please|chase|\w+n't)\b/i
 const DONE =
-  /\b(resolved|fixed|sorted|settled|solved|repaired|returned|refunded|completed|all (fine|good|ok(ay)?)|no issues?|smooth|working again|back to normal)\b|settle 了|解决了|修好了|处理好了|\b(sudah (beres|selesai|diperbaiki)|dah (settle|siap))\b/i
-const GREETING = /^\W*(hi|hello|hey|good (morning|evening)|dear|morning|that's (it|all)|thanks|thank you|few things|quiet night|nothing else)\b/i
+  /\b(resolved|fixed|sorted|settled|solved|repaired|cleared|returned|refunded|completed|all (fine|good|ok(ay)?)|tested ok|no issues?|smooth|(working|running) again|back to normal)\b|settle 了|解决了|修好了|处理好了|\b(sudah (beres|selesai|diperbaiki)|dah (settle|siap))\b/i
+const GREETING = /^\W*(hi|hello|hey|good (morning|evening)|dear|morning|that's (it|all)|thanks|thank you|few things|(pretty |very )?quiet|nothing else)\b/i
 
-const COMMON_WORDS = /\b(the|and|is|was|were|are|to|in|of|for|on|at|not|no|a|guest|room|from|with|by|has|have|he|she|they|be|out|check|after|late)\b/gi
+const count = (text: string, pattern: RegExp) => text.match(pattern)?.length ?? 0
 
+/** More than a stray word in another script, such as Chinese, Tamil or Thai. */
+const otherScript = (text: string) => count(text, /\p{Script=Latin}/gu) < count(text, /\p{L}/gu) * 0.9
+
+const ENGLISH = /\b(the|and|is|was|to|in|of|for|on|at|not|no|a|from|with|has|it|still|needs?|guest|room|said|called|asked)\b/gi
+const MALAY_OR_TAGALOG =
+  /\b(di|yang|dan|sudah|belum|tidak|untuk|dengan|minta|tamu|tetamu|kamar|bilik|pagi|malam|ini|itu|ada|tapi|tolong|kena|lagi|nak|dah|tak|ang|ng|mga|sa|hindi|yung|kasi|wala)\b/gi
+
+/** A guess, good enough to decide whether the model should translate it. */
 export function looksForeign(text: string): boolean {
-  const letters = text.match(/\p{L}/gu)?.length ?? 0
-  const latin = text.match(/\p{Script=Latin}/gu)?.length ?? 0
-  if (latin < letters * 0.9) return true
-  const words = text.match(/\p{L}+/gu)?.length ?? 0
-  return words >= 5 && (text.match(COMMON_WORDS)?.length ?? 0) < words * 0.1
+  const english = count(text, ENGLISH)
+  return otherScript(text) || count(text, MALAY_OR_TAGALOG) > english || (english === 0 && count(text, /\p{L}+/gu) >= 8)
 }
 
 /** Reads a block with word rules only. Used when there is no model, or when its answer cannot be trusted. */
@@ -92,7 +97,7 @@ function check(answer: Answer, quote: string, reject: (reason: string) => void):
     return rules
   }
 
-  const foreign = rules.language !== 'en' || !['en', ''].includes(answer.language.toLowerCase())
+  const foreign = otherScript(quote) || !['en', ''].includes(answer.language.toLowerCase())
   const rooms = answer.rooms.filter((room) => new RegExp(`(?<!\\d)${room.replace(/\D/g, '') || 'none'}(?!\\d)`).test(quote))
   if (rooms.length < answer.rooms.length) reject('room is not in the quote')
 
