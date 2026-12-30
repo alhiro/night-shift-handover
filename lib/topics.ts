@@ -205,9 +205,9 @@ export function shareWord(a: string, b: string): boolean {
 
 const LIST = /\brooms?[\s,:(]+(\d{2,4}(?:\s*(?:,|&|and)\s*(?:and\s+)?\d{2,4})*)|\b(\d{3,4}(?:\s*(?:,|&|and)\s*(?:and\s+)?\d{3,4})+)\b/gi
 const LANDMARK = /\b(?:near|outside|beside|opposite|next to)\s+(?:room\s+)?(\d{3,4})\b/i
-// A room number: 3 or 4 digits that are not money, a year or a time, or 2 digits right after "room".
+// A room number: 3 or 4 digits that are not money, a year or a time, or "room 12" and "room A12".
 const NUMBER =
-  /(?<![\d.,:$-]|\b(?:SGD|USD|IDR|RM|Rp|MYR)\s?)\b(?!0|19\d\d|20\d\d)\d{3,4}(?![\d.,:]?\d|\s?(?:am|pm|hrs?|sgd|%))|(?<=\b[Rr]ooms? )\d{2}\b/g
+  /(?<![\d.,:$-]|\b(?:SGD|USD|IDR|RM|Rp|MYR)\s?)\b(?!0|19\d\d|20\d\d)\d{3,4}(?![\d.,:]?\d|\s?(?:am|pm|hrs?|sgd|%))|(?<=\b[Rr]ooms? )(?:\d{2}|[A-Z]-?\d{1,4})\b/g
 
 /** A room used as a landmark, as in "corridor leak near room 501". */
 export function findNear(text: string): string | null {

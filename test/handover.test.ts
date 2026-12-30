@@ -162,6 +162,16 @@ test('reads who left the note, every room in a list, and whether a lost thing wa
   assert.match((await line('Lost ring of 530 was found, it is in our safe.'))[0]!, /Give it back/)
 })
 
+test('two rooms with two problems are two items, also in one bullet or sentence', async () => {
+  const titles = async (line: string) => (await run('03', [], `## Night of Mon 2 March\n\n- ${line}`)).items.map((item) => item.title).toSorted()
+  const both = ['Room 531: hot water', 'Room 532: refund and invoice']
+  assert.deepEqual(await titles('531 has no hot water. Also 532 wants an invoice.'), both)
+  assert.deepEqual(await titles('531 has no hot water and 532 wants an invoice.'), both)
+  assert.deepEqual(await titles('Rooms 531, 532 and 533 have no hot water.'), ['Rooms 531, 532 and 533: hot water'])
+  assert.deepEqual(await titles('Party in 531, spoke to them. 532 says it is better now.'), ['Room 531: noise complaint'])
+  assert.deepEqual(await titles('Room A12 has no hot water.'), ['Room A12: hot water'])
+})
+
 test('a refund somebody asks for is a decision, not a task to finish', async () => {
   const action = async (text: string) => (await run('03', [event('03 01:00', text, { room: '524' })])).items[0]!.action
   assert.equal(await action('Guest wants a refund for the closed pool, told him the manager will decide.'), 'Decide on the refund and tell the guest.')

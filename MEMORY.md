@@ -86,3 +86,10 @@ Status is one of: active, solved, replaced, recurring.
   "pending". A sick guest was finished in 1 of 6 reads, because a doctor had said it was nothing.
 - **How it was found:** the same unseen logs, sent again after an unrelated change.
 - **Fix:** for safety and health the word rules win. They set the topic, and they have to agree before it is closed.
+
+## 12. Two problems in one bullet gave a pair that nobody logged (solved)
+
+- **What happened:** "531 has no hot water. Also 532 wants an invoice." became "Room 531: refund and invoice". The room came
+  from the first half and the topic from the second.
+- **How it was found:** checking a sentence in `DECISIONS.md` against the code before committing it.
+- **Fix:** `splitMatters` also cuts inside a bullet or a sentence, but only where another room comes with another topic.

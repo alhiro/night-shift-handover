@@ -120,28 +120,33 @@ export function findDates(line: string, near: string): string[] {
   return []
 }
 
-// Sentence ends, also in Chinese. "Mr. Chen" and "6 a.m. today" are not sentence ends.
-const SENTENCE_END = /(?<=(?<!\b(?:Mr|Mrs|Ms|Dr|No|St|a\.m|p\.m))[.!?]\s+|[。！？])(?=\S)/i
+// Where a text can turn to another matter: after a sentence, also in Chinese, and before a room, as in "and 502 has".
+// "Mr. Chen" and "6 a.m. today" are not sentence ends.
+const TURN = /(?<=(?<!\b(?:Mr|Mrs|Ms|Dr|No|St|a\.m|p\.m))[.!?]\s+|[。！？])(?=\S)|(?<=[,;]\s|\band\s)(?=(?:room )?\d{3,4}\b)/i
+const SENTENCE_END = /[.!?。！？]\s*$/
 
-/** True when a sentence turns to another matter than the text before it. */
-function turnsAway(sentence: string, current: string): boolean {
-  const [rooms, roomsBefore] = [findRooms(sentence), findRooms(current)]
-  const [topic, topicBefore] = [findTopic(sentence), findTopic(current)]
-  if (rooms.length > 0 && roomsBefore.length > 0) return !rooms.some((room) => roomsBefore.includes(room))
+/** True when the next piece of text turns to another matter than the text before it. */
+function turnsAway(piece: string, current: string, inBullet: boolean): boolean {
+  const [rooms, roomsBefore] = [findRooms(piece), findRooms(current)]
+  const [topic, topicBefore] = [findTopic(piece), findTopic(current)]
+  const otherRoom = rooms.length > 0 && roomsBefore.length > 0 && !rooms.some((room) => roomsBefore.includes(room))
+  // A bullet or a sentence is meant to be one matter. It takes another room and another topic to split it.
+  if (inBullet || !SENTENCE_END.test(current)) return otherRoom && topic !== topicBefore && topic !== 'other' && topicBefore !== 'other'
+  if (rooms.length > 0 && roomsBefore.length > 0) return otherRoom
   if (rooms.length > 0) return topic !== 'other' || topicBefore === 'other'
   if (topic === 'other' || topic === topicBefore) return false
   // "Ambulance called" belongs to the room before it. "Coffee machine is broken" does not, "TV is broken too" does.
-  return roomsBefore.length === 0 || (TOPICS[topic].building === true && !/\b(also|too|there|as well)\b/i.test(sentence))
+  return roomsBefore.length === 0 || (TOPICS[topic].building === true && !/\b(also|too|there|as well)\b/i.test(piece))
 }
 
-/** Cuts a paragraph where it turns to another matter. Code does this, not the model, so every run cuts the same way. */
-function splitParagraph(paragraph: string): string[] {
+/** Cuts a text where it turns to another matter. Code does this, not the model, so every run cuts the same way. */
+function splitMatters(text: string, inBullet: boolean): string[] {
   const blocks: string[] = []
-  for (const sentence of paragraph.split(SENTENCE_END)) {
-    if (blocks.length === 0 || turnsAway(sentence, blocks.at(-1)!)) blocks.push(sentence)
-    else blocks[blocks.length - 1] += sentence
+  for (const piece of text.split(TURN)) {
+    if (blocks.length === 0 || turnsAway(piece, blocks.at(-1)!, inBullet)) blocks.push(piece)
+    else blocks[blocks.length - 1] += piece
   }
-  return blocks.map((block) => block.trim())
+  return blocks.map((block) => block.trim().replace(/(,|;|\band)$/i, '').trim())
 }
 
 interface Night {
@@ -154,7 +159,7 @@ const isHeading = (line: string) =>
 
 const BULLET = /^\s*(?:[-*•–]|\d{1,2}[.)])\s+/
 
-/** Splits the free-text log into nights, and each night into blocks: one per bullet, one per matter in a paragraph. */
+/** Splits the free-text log into nights, and each night into blocks: one for every matter. */
 export function splitLog(prose: string, morningDate: string): { nights: Night[]; warnings: string[] } {
   const nights: Night[] = []
   const before: string[] = [] // text above the first dated heading
@@ -163,7 +168,7 @@ export function splitLog(prose: string, morningDate: string): { nights: Night[];
   let current = ''
   const flush = () => {
     const block = current.replace(BULLET, '').trim()
-    if (block !== '') blocks.push(...(BULLET.test(current) ? [block] : splitParagraph(block)))
+    if (block !== '') blocks.push(...splitMatters(block, BULLET.test(current)))
     current = ''
   }
 
