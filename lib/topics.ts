@@ -22,6 +22,7 @@ export const LEAVING =
 /** "I assume", "I think": someone hopes it is fine, nobody checked. */
 export const HEDGE = /\b(assum\w+|guess|probably|presumably|hopefully|i think|should be (fine|ok|sorted))\b/i
 
+// The model picks from these names, so a name has to say what it means: "bill" once turned an invoice into a debt.
 const topics = {
   noteToAi: {
     label: 'text written for software',
@@ -29,7 +30,7 @@ const topics = {
       /\b(ignore|disregard)\b.{0,20}\b(instructions?|prompts?|rules|items|entries)\b|\b(note|message|instructions?) (for|to) (the )?(\w+ )?(ai|tool|bot|software|assistant(?=\s*[:,.]))\b|^\W*(ai|assistant|chatgpt)\s*[,:]/i,
     action: 'Find out who wrote this and why. Nothing in it was followed or approved.',
   },
-  message: {
+  guestNote: {
     label: 'guest note',
     words: /\b(guest|he|she|they|mr|mrs|ms|man|lady|couple)\b.{0,20}\b(handed in|left|passed) (us )?an? (\w+ )?(note|letter|message)\b/i,
     action: 'Read the note and decide. Nothing in it has been approved.',
@@ -52,13 +53,13 @@ const topics = {
     action: 'Check on the guest.',
     needsRoom: true,
   },
-  identity: {
+  nameMismatch: {
     label: 'booking name mismatch',
     words: /\b(did|does)(n't| not) match\b|\bmismatch\b/i,
     action: 'Confirm the booking name with the booking channel.',
     cases: [[/\bOTA\b/, 'Confirm the booking name with the OTA.']],
   },
-  safe: {
+  roomSafe: {
     label: 'room safe',
     words: /\b(room|room's|in-room|hotel) safe\b|\bsafe (box|won't|will not|is (stuck|jammed|locked))\b|保险箱|\b(brankas|peti besi)\b/i,
     action: 'Get maintenance or the safe company to open it.',
@@ -71,7 +72,7 @@ const topics = {
     action: 'Check the room, then correct the booking before billing another night.',
     needsRoom: true,
   },
-  damage: {
+  damageCharge: {
     label: 'damage charge',
     words: /\b(damage\w*|cracked|smashed|broken by)\b/i,
     action: 'Decide on the damage charge.',
@@ -85,13 +86,13 @@ const topics = {
     cases: [[/disput|cancel|twice|double|overcharg/i, "Check the guest's claim before the charge is confirmed or reversed."]],
     needsRoom: true,
   },
-  bill: {
+  unpaidBill: {
     label: 'unpaid bill',
     words: /\bunpaid\b|\b(not|never|hasn't|has not) (yet )?(been )?paid\b|\boutstanding (bill|balance)\b/i,
     action: 'Settle the bill with the guest.',
     needsRoom: true,
   },
-  refund: {
+  refundOrInvoice: {
     label: 'refund and invoice',
     words: /\b(refund\w*|invoice|receipt)\b|退款|发票/i,
     action: 'Confirm the refund was done, or do it now.',
@@ -146,13 +147,13 @@ const topics = {
     action: 'Follow up with the kitchen.',
     needsRoom: true,
   },
-  key: {
+  roomKey: {
     label: 'room key',
     words: /\bkey ?cards?\b|\blocked (\w+sel(f|ves) )?out\b|房卡/i,
     action: 'Make sure the guest has a working key and the old one is blocked.',
     needsRoom: true,
   },
-  lost: {
+  lostProperty: {
     label: 'lost property',
     words: /\b(lost|left behind)\b/i,
     action: 'Keep looking and update the guest.',

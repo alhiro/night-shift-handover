@@ -44,7 +44,7 @@ export function findFlags(threads: Thread[], entries: Entry[], morning: string):
   const sameRoom = entries.filter((entry) => main.room !== null && entry.rooms.includes(main.room))
   if (TOMORROW.test(latest.text)) flags.push(whichTomorrow(latest, sameRoom))
   if (main.topic === 'occupancy') flags.push(...stillCheckedIn(main, sameRoom))
-  if (main.topic === 'refund' && /deposit/i.test(latest.text) && !sameRoom.some((entry) => /deposit.*(taken|collected|paid)/i.test(entry.text))) {
+  if (main.topic === 'refundOrInvoice' && /deposit/i.test(latest.text) && !sameRoom.some((entry) => /deposit.*(taken|collected|paid)/i.test(entry.text))) {
     flags.push({ text: 'The feed has no record that this deposit was taken. Confirm it before paying back.' })
   }
   if (main.topic === 'passport') flags.push(...passportFlags(threads, entries, morning))

@@ -35,7 +35,7 @@ function sameMatter(thread: Thread, entry: Entry, room: string | null): boolean 
   return places.length === 0 || known.length === 0 || places.some((a) => known.some((b) => a.includes(b) || b.includes(a)))
 }
 
-const REPAIRS: Topic[] = ['aircon', 'leak', 'wifi', 'safe', 'equipment']
+const REPAIRS: Topic[] = ['aircon', 'leak', 'wifi', 'roomSafe', 'equipment']
 const REPAIRED = /\b(fixed|repaired|replaced|working again|plumber|electrician|technician|engineer|maintenance|vendor)\b/i
 
 /** "501 is fixed now" does not say what was fixed. That is only clear when the room has one open repair. */
@@ -72,7 +72,7 @@ export function stateOf(thread: Thread, morning: string): State {
 const URGENT = /\b(urgent\w*|asap|as soon as possible|first thing|immediately|right away|(call|needs?|please|must)\b.*\b(this morning|today))\b|尽快|紧急|\bsegera\b/i
 // A clock time between the handover and noon, such as "taxi at 08:30".
 const LATER_THIS_MORNING = /\b(0?[7-9]|1[01])(:\d{2} ?(am)?|(\.\d{2})? ?am)\b/i
-const MONEY: Topic[] = ['deposit', 'refund', 'charge', 'damage', 'bill']
+const MONEY: Topic[] = ['deposit', 'refundOrInvoice', 'charge', 'damageCharge', 'unpaidBill']
 
 /** An open matter is "act" or "pending", a closed one is "fyi". The rank sorts the list, most serious first. */
 export function prioritise(thread: Thread, morning: string): { priority: Priority; rank: number; reason: string } {
@@ -82,7 +82,7 @@ export function prioritise(thread: Thread, morning: string): { priority: Priorit
 
   if (!isOpen(thread)) return { priority: 'fyi', rank: 20, reason: 'Nothing left to do.' }
   // Anyone can write these, so the words in them must not raise the priority.
-  if (topic === 'message') return { priority: 'pending', rank: 10, reason: 'Written by a guest, so a person has to decide.' }
+  if (topic === 'guestNote') return { priority: 'pending', rank: 10, reason: 'Written by a guest, so a person has to decide.' }
   if (topic === 'noteToAi') return { priority: 'pending', rank: 10, reason: 'Written for a tool, so a person has to look at it.' }
   if (topic === 'safety') return act(0, 'Safety comes first.')
   if (LEAVING.test(text)) {

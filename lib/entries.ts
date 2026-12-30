@@ -44,7 +44,7 @@ function fromEvent(event: HotelEvent, timezone: string, reading: Reading | undef
 
   let topic = reading?.topic ?? findTopic(text)
   if (topic === 'other') topic = findTopic(type.replaceAll('_', ' '))
-  if (type === 'guest_message') topic = 'message'
+  if (type === 'guest_message') topic = 'guestNote'
   else if (closed && ROUTINE[type]) topic = ROUTINE[type]
 
   // The status and the words should agree. When they do not, keep it open and say so.
