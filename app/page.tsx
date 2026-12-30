@@ -38,10 +38,10 @@ export default function Page() {
   // Load the sample feed once, then ask for a handover each time the feed, morning or attempt changes.
   useEffect(() => {
     if (feed) return
-    call<{ mornings: string[] }>('/api/sample')
-      .then(({ mornings, ...sample }) => {
+    call<{ morningDate: string }>('/api/sample')
+      .then(({ morningDate, ...sample }) => {
         setFeed(sample)
-        setMorning(mornings.at(-1) ?? '')
+        setMorning(morningDate)
       })
       .catch((reason: Error) => setError(reason.message))
   }, [feed, attempt])

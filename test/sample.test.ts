@@ -4,7 +4,8 @@ import { test } from 'node:test'
 import { GET as sample } from '../app/api/sample/route.ts'
 import { buildHandover } from '../lib/handover.ts'
 
-const { mornings, ...feed } = await (await sample()).json()
+const feed = await (await sample(new Request('http://test/api/sample'))).json()
+const mornings = ['2026-05-26', '2026-05-27', '2026-05-28', '2026-05-29', '2026-05-30', '2026-05-31']
 const handover = (morningDate: string) => buildHandover({ ...feed, morningDate }, null, () => {})
 
 /** Each line: priority, state, title, and evidence that must be in its sources (an event id or words from the log). */

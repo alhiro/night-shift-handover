@@ -21,6 +21,13 @@ test('answers a normal request with items, sources and warnings', async () => {
   for (const field of ['text', 'priority', 'state', 'refs']) assert.ok(body.items[0][field], field)
 })
 
+test('the sample is a request body that works as it is', async () => {
+  const body = await (await sample(new Request('http://test/api/sample?morning=2026-05-29'))).text()
+  const response = await post(body)
+  assert.equal(response.status, 200)
+  assert.equal((await response.json()).morningDate, '2026-05-29')
+})
+
 test('answers bad input with 400 and says what is wrong', async () => {
   for (const body of ['', '{', '[]', JSON.stringify({ hotel }), good.replace('2026-03-03"', '2026-02-31"')]) {
     const response = await post(body)
@@ -56,7 +63,7 @@ test('logs which hotel, which night and why, without guest names or log text', a
 })
 
 test('no room, guest or id from the sample feed is written into the code', async () => {
-  const { events } = await (await sample()).json()
+  const { events } = await (await sample(new Request('http://test/api/sample'))).json()
   const words = events.flatMap(({ id, room, guest }: { id: string; room: string | null; guest: string | null }) => [id, room, guest]).filter(Boolean)
   for (const folder of ['lib', 'app', 'app/handover', 'app/api/sample']) {
     for (const file of readdirSync(folder).filter((name) => /\.tsx?$/.test(name))) {
