@@ -1,9 +1,7 @@
 import assert from 'node:assert/strict'
-import { beforeEach, test } from 'node:test'
-import { cache, type Ask } from '../lib/reader.ts'
+import { test } from 'node:test'
+import type { Ask } from '../lib/reader.ts'
 import { event, run } from './helpers.ts'
-
-beforeEach(() => cache.clear())
 
 type Answer = { block: number; status: string; topic: string } & Record<string, unknown>
 
@@ -40,7 +38,6 @@ test('needs proof from the log before it closes anything', async () => {
   const line = 'Toilet in 603 was blocked, I guess it is fine now.'
   const done = { block: 1, topic: 'equipment', rooms: ['603'], status: 'done' }
   for (const proof of ['', 'plumber fixed it', 'it is fine now']) {
-    cache.clear()
     const { items } = await run('03', [], night(line), answers({ ...done, proof }))
     assert.equal(items[0]!.priority, 'pending', `proof: "${proof}"`)
   }
@@ -91,16 +88,12 @@ test('falls back to word rules when the model fails twice, with a warning', asyn
   assert.equal((await run('03', [], night('No hot water in 609.'), async () => 'not json')).items.length, 1)
 })
 
-test('reads the same night once, so repeated requests agree', async () => {
-  let calls = 0
-  const ask: Ask = async (...input) => {
-    calls++
-    return answers({ block: 1, topic: 'equipment', rooms: ['610'], status: 'open' })(...input)
-  }
-  const log = night('Door lock of 610 is loose.')
-  const [first, second] = [await run('03', [], log, ask), await run('03', [], log, ask)]
-  assert.deepEqual(first, second)
-  assert.equal(calls, 1)
+test('a landmark is not the room, and a plain word beats a vague label', async () => {
+  const leak = await run('03', [], night('Leak in the corridor (near 617), still dripping.'), answers({ block: 1, topic: 'leak', rooms: ['617'], status: 'open' }))
+  assert.deepEqual(leak.brief, ['act new_tonight Corridor, near room 617: water leak'])
+  const moved = 'Aircon of 618 is dead, the guest is now in 619.'
+  const aircon = await run('03', [], night(moved), answers({ block: 1, topic: 'equipment', rooms: ['618', '619'], status: 'open' }))
+  assert.deepEqual(aircon.brief, ['pending new_tonight Room 618: aircon'])
 })
 
 test('translates events too, but their own status decides', async () => {

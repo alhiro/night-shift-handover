@@ -5,7 +5,7 @@ import { GET as sample } from '../app/api/sample/route.ts'
 import { handle } from '../lib/handle.ts'
 import { event, hotel } from './helpers.ts'
 
-const post = (body: string, build?: Parameters<typeof handle>[1]) => handle(new Request('http://test/handover', { method: 'POST', body }), build)
+const post = (body: string, build?: Parameters<typeof handle>[2]) => handle(new Request('http://test/handover', { method: 'POST', body }), null, build)
 const good = JSON.stringify({ hotel, events: [event('03 01:00', 'TV in 701 is broken.')], proseText: '', morningDate: '2026-03-03' })
 
 // Collect the log lines instead of printing them.

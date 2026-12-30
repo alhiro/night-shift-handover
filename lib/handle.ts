@@ -1,11 +1,11 @@
 import { randomUUID } from 'node:crypto'
-import { claude } from './claude.ts'
 import { buildHandover } from './handover.ts'
 import { InputError, parseRequest } from './input.ts'
 import { createLog } from './log.ts'
+import type { Ask } from './reader.ts'
 
 /** POST /handover. It lives here, not in the route file, so tests can pass a build step that fails. */
-export async function handle(request: Request, build = buildHandover): Promise<Response> {
+export async function handle(request: Request, ask: Ask | null, build = buildHandover): Promise<Response> {
   const requestId = randomUUID()
   const started = Date.now()
   let log = createLog({ requestId })
@@ -16,7 +16,7 @@ export async function handle(request: Request, build = buildHandover): Promise<R
     log = createLog({ requestId, hotelId: input.hotel.id, morningDate: input.morningDate })
     log('request', { events: input.events.length, proseChars: input.proseText.length })
 
-    const handover = await build(input, claude(), log)
+    const handover = await build(input, ask, log)
     const count = (priority: string) => handover.items.filter((item) => item.priority === priority).length
     log('handover', { act: count('act'), pending: count('pending'), fyi: count('fyi'), warnings: handover.warnings.length, ms: Date.now() - started })
     return reply(200, handover)

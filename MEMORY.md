@@ -11,10 +11,11 @@ Status is one of: active, solved, replaced, recurring.
 - **Fix:** a flag carries the ids it is based on (`Flag.refs`). Items only collect those.
 - **Do not try again:** linking anything by its label.
 
-## 2. The cache made tests depend on each other (solved)
+## 2. The cache made tests depend on each other (replaced)
 
 - **What happened:** two reader tests failed because an earlier test had already "read" the same words.
-- **Fix:** `cache.clear()` before each test. In production the cache is wanted: same words, same handover.
+- **Fix:** the reader no longer remembers anything. `app/handover/route.ts` wraps the model call in Next's data cache,
+  which also works across servers. Tests never see it.
 
 ## 3. The AI Gateway needs a card on file, even for free credit (replaced)
 
@@ -41,3 +42,11 @@ Status is one of: active, solved, replaced, recurring.
 - **How it was found:** the same request sent several times to the deployed service, then `log_read` in the runtime logs.
 - **Fix:** code cuts the log into matters (`splitLog`), the model gives exactly one answer per block.
 - **Do not try again:** letting the model decide how many entries there are.
+
+## 7. A landmark became the room, and aircon became "equipment" (solved)
+
+- **What happened:** in 1 of 8 runs the model answered room 215 for "corridor leak near 215". The leak then stood apart
+  from the event that resolved it and came back as open.
+- **How it was found:** 8 requests with a different greeting each, compared line by line.
+- **Fix:** `check` in `lib/reader.ts` drops landmarks and rooms a guest moved to, and prefers a plain word in the text over
+  a vague label. Effort went from low to medium: the wrong answer came from a run where the model skipped thinking.

@@ -16,12 +16,14 @@ export function claude(): Ask | null {
         max_tokens: 16_000,
         system,
         messages: [{ role: 'user', content: user }],
-        output_config: { effort: 'low', format: { type: 'json_schema', schema } },
+        output_config: { effort: 'medium', format: { type: 'json_schema', schema } },
       }),
-      signal: AbortSignal.timeout(20_000),
+      signal: AbortSignal.timeout(25_000),
     })
     if (!response.ok) throw new Error(`Claude answered ${response.status}: ${(await response.text()).slice(0, 300)}`)
     const { content } = await response.json()
-    return content.find((block: { type: string }) => block.type === 'text').text
+    const answer = content.find((block: { type: string }) => block.type === 'text').text
+    JSON.parse(answer) // a cut-off answer fails here, so it is retried and never remembered
+    return answer
   }
 }

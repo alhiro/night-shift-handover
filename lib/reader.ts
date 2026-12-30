@@ -1,7 +1,6 @@
-import { createHash } from 'node:crypto'
 import { z } from 'zod'
 import type { Log } from './log.ts'
-import { findRooms, findTopic, TOPIC_NAMES, type Topic } from './topics.ts'
+import { allRooms, findRooms, findTopic, TOPIC_NAMES, type Topic } from './topics.ts'
 
 /** What we understood from one block of the night log. */
 export interface Reading {
@@ -86,49 +85,49 @@ export function readByRules(block: string): Reading {
 }
 
 const numbers = (text: string) => [...new Set(text.match(/\d+/g) ?? [])].sort().join(' ')
+const VAGUE: Topic[] = ['equipment', 'other', 'checkin', 'checkout', 'walkin']
 
 /** Turns one model answer into a reading, using only what the log supports. */
 function check(answer: Answer, quote: string, reject: (reason: string) => void): Reading {
-  const rules = readByRules(quote)
+  const foreign = otherScript(quote) || !['en', ''].includes(answer.language.toLowerCase())
+  const translated = foreign && answer.english.trim() !== '' && numbers(answer.english) === numbers(quote)
+  if (foreign && !translated) reject('translation is missing or changed a number')
+  const english = foreign ? (translated ? answer.english.trim() : null) : quote
+  const text = english ?? quote
+  const rules = readByRules(text)
+
   if (answer.status === 'chatter') {
     // Only call it chatter when the word rules find nothing in it either.
-    if (rules.topic === 'other' && rules.rooms.length === 0) return { ...rules, chatter: true }
+    if (rules.topic === 'other' && rules.rooms.length === 0) return { ...rules, quote, chatter: true }
     reject('called chatter, but it names a room or a problem')
-    return rules
-  }
-
-  const foreign = otherScript(quote) || !['en', ''].includes(answer.language.toLowerCase())
-  const rooms = answer.rooms.filter((room) => quote.match(/\d+/g)?.includes(room))
-  if (rooms.length < answer.rooms.length) reject('room is not in the quote')
-
-  let english: string | null = quote
-  if (foreign) {
-    const same = answer.english.trim() !== '' && numbers(answer.english) === numbers(quote)
-    if (!same) reject('translation is missing or changed a number')
-    english = same ? answer.english.trim() : null
   }
 
   // "Done" needs proof in the log's own words. Neither "done" nor "routine" survives an "I assume" or a "still not".
-  const text = english ?? quote
   const proven = answer.proof !== '' && quote.includes(answer.proof) && !/\b(not|never|still)\b/i.test(answer.proof)
   const closed = !HEDGE.test(text) && ((answer.status === 'done' && proven) || (answer.status === 'routine' && !NOT_DONE.test(text)))
-  if (answer.status !== 'open' && !closed) reject(`no proof that it is ${answer.status}`)
+  if (['done', 'routine'].includes(answer.status) && !closed) reject(`no proof that it is ${answer.status}`)
 
-  const language = foreign ? answer.language : 'en'
-  return { quote, language, english, topic: answer.topic, rooms: rooms.length > 0 ? rooms : rules.rooms, open: !closed, chatter: false }
+  // A landmark or the room a guest moved to is not where the problem is.
+  const named = answer.rooms.filter((room) => allRooms(text).includes(room))
+  if (named.length < answer.rooms.length) reject('names a room the log does not point to')
+  // A plain word beats a vague label: "aircon" in the text is aircon, not "equipment".
+  const vague = VAGUE.includes(answer.topic) && !VAGUE.includes(rules.topic) && answer.status !== 'routine'
+
+  return {
+    quote,
+    language: foreign ? answer.language : 'en',
+    english,
+    topic: vague ? rules.topic : answer.topic,
+    rooms: named.length > 0 ? named : rules.rooms,
+    open: !closed,
+    chatter: false,
+  }
 }
-
-/** Blocks already read by this instance. The same words always give the same handover. */
-export const cache = new Map<string, Reading[]>()
 
 /** Reads the blocks of one night. Returns one reading for each block, in the same order. */
 export async function readBlocks(blocks: string[], ask: Ask | null, log: Log): Promise<{ readings: Reading[]; usedModel: boolean }> {
   if (blocks.length === 0) return { readings: [], usedModel: ask !== null }
   if (!ask) return { readings: blocks.map(readByRules), usedModel: false }
-
-  const key = createHash('sha256').update(PROMPT).update(JSON.stringify(blocks)).digest('hex')
-  const known = cache.get(key)
-  if (known) return { readings: known, usedModel: true }
 
   const user = blocks.map((block, index) => `<block number="${index + 1}">\n${block}\n</block>`).join('\n')
   for (let attempt = 1; attempt <= 2; attempt++) {
@@ -144,8 +143,6 @@ export async function readBlocks(blocks: string[], ask: Ask | null, log: Log): P
         return readByRules(block)
       })
       log('log_read', { reader: 'model', blocks: blocks.length, attempt, ms: Date.now() - started, rejected })
-      if (cache.size > 1000) cache.clear()
-      cache.set(key, readings)
       return { readings, usedModel: true }
     } catch (error) {
       log('log_read_failed', { reader: 'model', attempt, reason: String(error) }, 'warn')

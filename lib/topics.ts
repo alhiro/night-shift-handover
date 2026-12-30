@@ -168,7 +168,9 @@ export function findThing(topic: Topic, text: string): string | null {
 
 const LIST = /\brooms?\s+(\d{2,4}(?:\s*(?:,|&|and)\s*(?:and\s+)?\d{2,4})*)/gi
 const LANDMARK = /\b(?:near|outside|beside|opposite|next to)\s+(?:room\s+)?(\d{3,4})\b/i
-const NUMBER = /(?<![\d.,:$-]|\b(?:SGD|USD|IDR|RM|Rp|MYR)\s?)\b(?!0|19\d\d|20\d\d)\d{3,4}(?![\d.,:]?\d|\s?(?:am|pm|hrs?|sgd|%))/g
+// A room number: 3 or 4 digits that are not money, a year or a time, or 2 digits right after "room".
+const NUMBER =
+  /(?<![\d.,:$-]|\b(?:SGD|USD|IDR|RM|Rp|MYR)\s?)\b(?!0|19\d\d|20\d\d)\d{3,4}(?![\d.,:]?\d|\s?(?:am|pm|hrs?|sgd|%))|(?<=\b[Rr]ooms? )\d{2}\b/g
 
 /** A room used as a landmark, as in "corridor leak near room 501". */
 export function findNear(text: string): string | null {
@@ -186,11 +188,15 @@ export function findAreas(text: string): string[] {
 // "Moved the guest to 502", "still in 502": the guest is there, the problem is not.
 const MOVED = /\b(?:moved|transferred|relocated|switched|still|now)\b[^.]{0,30}?\b(?:to|into|in)\s+(?:room\s+)?\d{3,4}\b/gi
 
-/** Rooms the text is about: a written list ("rooms 501, 502"), otherwise the first room number. */
-export function findRooms(text: string): string[] {
+/** Every room in the text, in order, without landmarks and rooms a guest was moved to. */
+export function allRooms(text: string): string[] {
   const near = findNear(text)
-  text = text.replace(MOVED, ' ')
-  const listed = [...text.matchAll(LIST)].flatMap((match) => match[1]!.match(/\d+/g) ?? [])
-  const rooms = listed.length > 1 ? listed : (text.match(NUMBER) ?? []).slice(0, 1)
-  return [...new Set(rooms)].filter((room) => room !== near)
+  return [...new Set(text.replace(MOVED, ' ').match(NUMBER) ?? [])].filter((room) => room !== near)
+}
+
+/** Rooms the text is about: a written list ("rooms 501, 502"), otherwise the first room named. */
+export function findRooms(text: string): string[] {
+  const rooms = allRooms(text)
+  const listed = [...text.matchAll(LIST)].flatMap((match) => match[1]!.match(/\d+/g) ?? []).filter((room) => rooms.includes(room))
+  return listed.length > 1 ? [...new Set(listed)] : rooms.slice(0, 1)
 }
