@@ -1,0 +1,191 @@
+// What a hotel night log talks about. All hotel vocabulary lives here.
+// The first topic whose words match wins, so the specific ones come first.
+// Some topics also carry Chinese and Malay/Indonesian words, so the service still
+// understands the gist when the language model is not available.
+
+interface TopicInfo {
+  label: string
+  words: RegExp
+  /** What the morning team should do while this is open. */
+  action: string
+  /** A better action when the log text matches. */
+  cases?: [RegExp, string][]
+  /** Belongs to the building, so it can be followed across nights without a room or guest. */
+  building?: boolean
+  /** Nobody can act on this without knowing which room or guest it was. */
+  needsRoom?: boolean
+}
+
+export const LEAVING =
+  /\bguests? (is |are )?leaving|\bleaving (at |by )?\d|\b(checks?|checking) out\b|\bbefore check-?out\b|\bflight\b|退房|赶飞机/i
+
+const topics = {
+  message: {
+    label: 'guest note',
+    words: /\b(handed in|left|passed) (us )?an? (\w+ )?(note|letter|message)\b/i,
+    action: 'Read the note and decide. Nothing in it has been approved.',
+  },
+  safety: {
+    label: 'safety',
+    words: /\b(fire|smoke|gas leak|fight|assault\w*|threat\w*|intruder|weapon|police|theft|stolen)\b|报警|kebakaran/i,
+    action: 'Make sure everyone is safe, then find out what happened.',
+  },
+  medical: {
+    label: 'guest wellbeing',
+    words: /\b(unwell|sick|medic\w+|ambulance|injur\w+|faint\w*|collapsed|bleeding|allerg\w+)\b|不舒服|受伤|\bsakit\b/i,
+    action: 'Check on the guest.',
+    needsRoom: true,
+  },
+  identity: {
+    label: 'booking name',
+    words: /\b(did|does)(n't| not) match\b|\bmismatch\b/i,
+    action: 'Confirm the booking name with the booking channel.',
+    cases: [[/\bOTA\b/, 'Confirm the booking name with the OTA.']],
+  },
+  safe: {
+    label: 'room safe',
+    words: /\b(room|room's|in-room|hotel) safe\b|\bsafe (box|won't|will not|is (stuck|jammed|locked))\b|保险箱|\b(brankas|peti besi)\b/i,
+    action: 'Get maintenance or the safe company to open it.',
+    cases: [[LEAVING, 'Get maintenance or the safe company to open it, and confirm when the guest leaves.']],
+    needsRoom: true,
+  },
+  passport: {
+    label: 'passport reporting',
+    words: /\bpassports?\b.*\b(scan\w*|submit\w*|report\w*)\b|\bimmigration\b|护照.*(扫描|申报)/is,
+    action: 'Scan these passports and submit them to immigration.',
+    cases: [[/\boffline\b(?!.*back online)/is, 'Check if the scanner works again, then scan and submit these passports.']],
+    building: true,
+  },
+  occupancy: {
+    label: 'room record',
+    words: /\bnot slept in\b|\bno luggage\b|\b(nobody|no one)('s| has) been\b|\blooks (empty|vacant|unused)\b|\bchecked out early\b/i,
+    action: 'Check the room, then correct the booking before billing another night.',
+    needsRoom: true,
+  },
+  damage: {
+    label: 'damage charge',
+    words: /\b(damage\w*|cracked|smashed|broken by)\b/i,
+    action: 'Decide on the damage charge.',
+    cases: [[/\bno (photos?|manager approval|approval)\b|\bpropos/i, 'Do not charge yet. Get photos and a manager decision first.']],
+    needsRoom: true,
+  },
+  refund: {
+    label: 'refund and invoice',
+    words: /\b(refund\w*|invoice|receipt)\b|退款|发票/i,
+    action: 'Confirm the refund was done, or do it now.',
+    cases: [
+      [/refund.*invoice|invoice.*refund/is, 'Confirm the refund and the invoice were done, or do them now.'],
+      [/invoice|receipt|发票/i, 'Confirm the invoice was sent, or send it now.'],
+    ],
+    needsRoom: true,
+  },
+  deposit: {
+    label: 'deposit',
+    words: /\bdeposit\b(?! (\w{2,3} )?[\d.,]* ?(was |is )?(taken|collected|paid))|押金(?!已)/i,
+    action: 'Collect the deposit, or let finance decide, before the guest checks out.',
+    needsRoom: true,
+  },
+  charge: {
+    label: 'charge',
+    words: /\bno-?show\b|\bdisput\w*|\b(over|double )charg\w*/i,
+    action: 'Decide whether to apply the charge.',
+    cases: [[/disput|cancel/i, "Check the guest's claim before the charge is confirmed or reversed."]],
+    needsRoom: true,
+  },
+  leak: {
+    label: 'water leak',
+    words: /\b(leak\w*|flood\w*|burst pipe|drip\w*)\b|漏水|\bbocor\b/i,
+    action: 'Send maintenance now and keep the area safe.',
+    building: true,
+  },
+  aircon: {
+    label: 'aircon',
+    words: /\bair-?con\w*|\bcompressor\b|\bnot cooling\b|空调|\bAC (rusak|mati)\b/i,
+    action: 'Get the aircon repaired.',
+    cases: [[/out of order/i, 'Follow the repair through. Keep the room out of order until it is confirmed fixed.']],
+  },
+  wifi: {
+    label: 'wifi',
+    words: /\bwi-?fi\b|\binternet\b|无线网/i,
+    action: 'Ask maintenance to check the wifi.',
+    building: true,
+    needsRoom: true,
+  },
+  parcel: {
+    label: 'parcel',
+    words: /\b(parcel|package|courier)\b|包裹|\bpaket\b/i,
+    action: 'Give the parcel to the guest.',
+    needsRoom: true,
+  },
+  noise: {
+    label: 'noise complaint',
+    words: /\b(noise|noisy|loud|party)\b|吵|\b(berisik|bising)\b/i,
+    action: 'Follow up with the rooms involved.',
+    needsRoom: true,
+  },
+  food: {
+    label: 'breakfast or food complaint',
+    words: /\b(breakfast|kitchen|restaurant|buffet)\b|早餐|\bsarapan\b/i,
+    action: 'Follow up with the kitchen.',
+    needsRoom: true,
+  },
+  key: {
+    label: 'room key',
+    words: /\bkey ?cards?\b|\blocked out\b|房卡/i,
+    action: 'Make sure the guest has a working key and the old one is blocked.',
+    needsRoom: true,
+  },
+  lost: {
+    label: 'lost property',
+    words: /\b(lost|left behind)\b/i,
+    action: 'Keep looking and update the guest.',
+    needsRoom: true,
+  },
+  equipment: {
+    label: 'equipment',
+    words: /\b(coffee machine|lift|elevator|tv|shower|toilet|sink|tap|heater|hot water|power|lights?|door|lock|fridge|kettle|scanner|printer|machine)\b|热水|\b(toilet|lampu|pintu) rusak\b/i,
+    action: 'Get it checked or repaired.',
+    building: true,
+  },
+  walkin: { label: 'walk-in', words: /\bwalk-?in\b/i, action: 'Follow up.' },
+  checkin: { label: 'check-in', words: /\bcheck(ed|ing)?[- ]in\b|\blate arrival\b|入住/i, action: 'Follow up on the check-in.' },
+  checkout: { label: 'check-out', words: /\bcheck(ed|ing|s)?[- ]?out\b|退房/i, action: 'Follow up on the check-out.' },
+  other: { label: 'other', words: /^/, action: 'Read the entry and follow up.' },
+} satisfies Record<string, TopicInfo>
+
+export type Topic = keyof typeof topics
+export const TOPICS: Record<Topic, TopicInfo> = topics
+export const TOPIC_NAMES = Object.keys(topics) as [Topic, ...Topic[]]
+
+export function findTopic(text: string): Topic {
+  return TOPIC_NAMES.find((name) => TOPICS[name].words.test(text)) ?? 'other'
+}
+
+/** For "equipment", the thing itself: a broken lift and a broken kettle are different problems. */
+export function findThing(topic: Topic, text: string): string | null {
+  return topic === 'equipment' ? (TOPICS.equipment.words.exec(text)?.[0].toLowerCase() ?? null) : null
+}
+
+const LIST = /\brooms?\s+(\d{2,4}(?:\s*(?:,|&|and)\s*(?:and\s+)?\d{2,4})*)/gi
+const LANDMARK = /\b(?:near|outside|beside|opposite|next to)\s+(?:room\s+)?(\d{3,4})\b/i
+const NUMBER = /(?<![\d.,:$-]|\b(?:SGD|USD|IDR|RM|Rp|MYR)\s?)\b(?!0|19\d\d|20\d\d)\d{3,4}(?![\d.,:]?\d|\s?(?:am|pm|hrs?|sgd|%))/g
+
+/** A room used as a landmark, as in "corridor leak near room 215". */
+export function findNear(text: string): string | null {
+  return LANDMARK.exec(text)?.[1] ?? null
+}
+
+const AREA = /\b(\d+(?:st|nd|rd|th) floor|corridor|lobby|pool|gym|kitchen|car ?park|stairs?|roof|basement|laundry|restaurant)\b/gi
+
+/** Parts of the building named in the text, such as "2nd floor" and "corridor". */
+export function findAreas(text: string): string[] {
+  return (text.match(AREA) ?? []).map((area) => area.toLowerCase())
+}
+
+/** Rooms the text is about: a written list ("rooms 301, 302"), otherwise the first room number. */
+export function findRooms(text: string): string[] {
+  const near = findNear(text)
+  const listed = [...text.matchAll(LIST)].flatMap((match) => match[1]!.match(/\d+/g) ?? [])
+  const rooms = listed.length > 1 ? listed : (text.match(NUMBER) ?? []).slice(0, 1)
+  return [...new Set(rooms)].filter((room) => room !== near)
+}
