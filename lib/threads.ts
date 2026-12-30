@@ -66,7 +66,7 @@ export function stateOf(thread: Thread, morning: string): State {
 const URGENT = /\b(urgent\w*|asap|as soon as possible|first thing|immediately|right away|(call|needs?|please|must)\b.*\b(this morning|today))\b|尽快|紧急|\bsegera\b/i
 // A clock time between the handover and noon, such as "taxi at 08:30".
 const LATER_THIS_MORNING = /\b(0?[7-9]|1[01])(:\d{2} ?(am)?|(\.\d{2})? ?am)\b/i
-const MONEY: Topic[] = ['deposit', 'refund', 'charge', 'damage']
+const MONEY: Topic[] = ['deposit', 'refund', 'charge', 'damage', 'bill']
 
 /** An open matter is "act" or "pending", a closed one is "fyi". The rank sorts the list, most serious first. */
 export function prioritise(thread: Thread, morning: string): { priority: Priority; rank: number; reason: string } {
@@ -75,8 +75,9 @@ export function prioritise(thread: Thread, morning: string): { priority: Priorit
   const act = (rank: number, reason: string) => ({ priority: 'act' as const, rank, reason })
 
   if (!isOpen(thread)) return { priority: 'fyi', rank: 20, reason: 'Nothing left to do.' }
-  // Guests write these, so the words in them must not raise the priority.
+  // Anyone can write these, so the words in them must not raise the priority.
   if (topic === 'message') return { priority: 'pending', rank: 10, reason: 'Written by a guest, so a person has to decide.' }
+  if (topic === 'noteToAi') return { priority: 'pending', rank: 10, reason: 'Written for a tool, so a person has to look at it.' }
   if (topic === 'safety') return act(0, 'Safety comes first.')
   if (LEAVING.test(text)) {
     return MONEY.includes(topic) ? act(3, 'Money is not settled and the guest is leaving or has left.') : act(1, 'It affects a guest who is about to leave.')

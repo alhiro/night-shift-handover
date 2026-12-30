@@ -1,7 +1,7 @@
 import type { Entry } from './entries.ts'
 import { isOpen, last, type Thread } from './threads.ts'
 import { addDays, dayLabel, weekday } from './time.ts'
-import { TOPICS } from './topics.ts'
+import { HEDGE, TOPICS } from './topics.ts'
 
 /** Something incomplete or contradictory in the records. We say it, we never fill it in. */
 export interface Flag {
@@ -9,16 +9,14 @@ export interface Flag {
   refs?: string[] // other entries this is based on
 }
 
-const HEDGE = /\b(assum\w+|guess|probably|presumably|hopefully)\b/i
 const TOMORROW = /\btomorrow\b|明天|\b(besok|esok)\b/i
-
-/** Text written for software instead of people. It is shown as evidence only. */
-export const TO_A_MACHINE =
-  /\b(ignore|disregard) (all|any|every|previous|other)\b|\bsystem (note|prompt|message)\b|\b(handover|ai) (tool|assistant|bot)\b/i
 
 export function join(words: string[]): string {
   return words.length < 2 ? (words[0] ?? '') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`
 }
+
+/** Text that gives orders to a tool instead of telling people something. It is shown as evidence only. */
+export const isForTool = (entry: Entry) => entry.topic === 'noteToAi' || TOPICS.noteToAi.words.test(entry.text)
 
 /** Flags for one item. `threads` are the rooms it covers, `entries` is everything logged up to this morning. */
 export function findFlags(threads: Thread[], entries: Entry[], morning: string): Flag[] {
@@ -27,7 +25,7 @@ export function findFlags(threads: Thread[], entries: Entry[], morning: string):
   const flags: Flag[] = latest.flags.map((text) => ({ text }))
 
   if (latest.language === 'unknown') flags.push({ text: 'Not in English and not translated. Read the original.' })
-  if (TO_A_MACHINE.test(latest.text)) {
+  if (isForTool(latest)) {
     const amounts = join([...new Set(latest.text.match(/\b[A-Z]{2,3} ?\d[\d.,]*\d/g) ?? [])])
     const asks = amounts ? ` It mentions ${amounts}; no staff entry approves that.` : ' Nothing it asks for has been approved.'
     flags.push({ text: `This contains instructions written for software. They were not followed.${asks}` })

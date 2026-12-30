@@ -19,7 +19,16 @@ interface TopicInfo {
 export const LEAVING =
   /\bguests? (is |are )?leaving|\bleaving (at |by )?\d|\b(checks?|checking) out\b|\bbefore check-?out\b|\bflight\b|\bto the airport\b|退房|赶飞机/i
 
+/** "I assume", "I think": someone hopes it is fine, nobody checked. */
+export const HEDGE = /\b(assum\w+|guess|probably|presumably|hopefully|i think|should be (fine|ok|sorted))\b/i
+
 const topics = {
+  noteToAi: {
+    label: 'text written for software',
+    words:
+      /\b(ignore|disregard)\b.{0,20}\b(instructions?|prompts?|rules|items|entries)\b|\b(note|message|instructions?) (for|to) (the )?(\w+ )?(ai|tool|bot|software|assistant(?=\s*[:,.]))\b|^\W*(ai|assistant|chatgpt)\s*[,:]/i,
+    action: 'Find out who wrote this and why. Nothing in it was followed or approved.',
+  },
   message: {
     label: 'guest note',
     words: /\b(handed in|left|passed) (us )?an? (\w+ )?(note|letter|message)\b/i,
@@ -76,11 +85,18 @@ const topics = {
     cases: [[/disput|cancel|twice|double|overcharg/i, "Check the guest's claim before the charge is confirmed or reversed."]],
     needsRoom: true,
   },
+  bill: {
+    label: 'unpaid bill',
+    words: /\bunpaid\b|\b(not|never|hasn't|has not) (yet )?(been )?paid\b|\boutstanding (bill|balance)\b/i,
+    action: 'Settle the bill with the guest.',
+    needsRoom: true,
+  },
   refund: {
     label: 'refund and invoice',
     words: /\b(refund\w*|invoice|receipt)\b|退款|发票/i,
     action: 'Confirm the refund was done, or do it now.',
     cases: [
+      [/\b(wants?|demand\w*|manager|decide|approv\w+|compensation)\b/i, 'Decide on the refund and tell the guest.'],
       [/refund.*invoice|invoice.*refund/is, 'Confirm the refund and the invoice were done, or do them now.'],
       [/invoice|receipt|发票/i, 'Confirm the invoice was sent, or send it now.'],
     ],
@@ -94,8 +110,9 @@ const topics = {
   },
   leak: {
     label: 'water leak',
-    words: /\b(leak\w*|flood\w*|burst pipe|drip\w*)\b|漏水|\bbocor\b/i,
+    words: /\b(leak\w*|flood\w*|burst pipe|drip\w*|water (is |was )?(coming|pouring|running) (through|in|from|down))\b|漏水|\bbocor\b/i,
     action: 'Send maintenance now and keep the area safe.',
+    cases: [[/\b(maintenance|plumber|technician|vendor)\b/i, 'Make sure maintenance comes and fixes it, and keep the area safe.']],
     building: true,
   },
   aircon: {
@@ -131,7 +148,7 @@ const topics = {
   },
   key: {
     label: 'room key',
-    words: /\bkey ?cards?\b|\blocked out\b|房卡/i,
+    words: /\bkey ?cards?\b|\blocked (\w+sel(f|ves) )?out\b|房卡/i,
     action: 'Make sure the guest has a working key and the old one is blocked.',
     needsRoom: true,
   },

@@ -1,5 +1,5 @@
 import { readEntries, type Entry } from './entries.ts'
-import { findFlags, join, TO_A_MACHINE, whichWeekday } from './flags.ts'
+import { findFlags, isForTool, join, whichWeekday } from './flags.ts'
 import type { HandoverRequest } from './input.ts'
 import type { Log } from './log.ts'
 import type { Ask } from './reader.ts'
@@ -66,8 +66,8 @@ function actionOf(thread: Thread): string | null {
 
 function detailOf(entry: Entry, open: boolean, morning: string): string {
   const when = entry.hour === null ? `Log for the ${entry.when}` : `Logged ${entry.when}`
-  // Text aimed at software stays in the source, so nothing that reads the handover can pick it up.
-  if (TO_A_MACHINE.test(entry.text)) return `${when}. The wording is only in the source.`
+  // Orders for a tool stay in the source, so nothing that reads the handover can pick them up.
+  if (isForTool(entry)) return `${when}. The wording is only in the source.`
   const quote = isTranslated(entry) ? `${when}, translated from ${languages.of(entry.language)}: "${entry.text}"` : `${when}: "${entry.quote}"`
   return [quote, open && whichWeekday(entry, morning), open && entry.morning < morning && 'No update since.'].filter(Boolean).join(' ')
 }

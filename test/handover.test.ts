@@ -123,6 +123,13 @@ test('treats a guest note with instructions as text', async () => {
   assert.equal(sources[note.id]!.text, note.description)
 })
 
+test('a refund somebody asks for is a decision, not a task to finish', async () => {
+  const action = async (text: string) => (await run('03', [event('03 01:00', text, { room: '524' })])).items[0]!.action
+  assert.equal(await action('Guest wants a refund for the closed pool, told him the manager will decide.'), 'Decide on the refund and tell the guest.')
+  assert.equal(await action('Requested deposit refund and an invoice.'), 'Confirm the refund and the invoice were done, or do them now.')
+  assert.equal(await action('Minibar bill has not been paid.'), 'Settle the bill with the guest.')
+})
+
 test('a waived deposit is information, not a debt', async () => {
   const { items } = await run('03', [event('03 01:00', 'Rate plan waives the deposit, so it was not taken.', { room: '514', status: 'resolved' })])
   assert.equal(items[0]!.priority, 'fyi')
