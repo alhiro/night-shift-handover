@@ -14,7 +14,8 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test \"test/*.test.ts\"",
     "check": "npm run lint && npm run typecheck && npm test",
-    "repeat": "node scripts/repeat.ts"
+    "repeat": "node scripts/repeat.ts",
+    "labels": "node scripts/labels.ts"
   },
   "dependencies": {
     "next": "16.5.3",

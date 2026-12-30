@@ -32,7 +32,7 @@ const topics = {
   },
   guestNote: {
     label: 'guest note',
-    words: /\b(guest|he|she|they|mr|mrs|ms|man|lady|couple)\b.{0,20}\b(handed in|left|passed) (us )?an? (\w+ )?(note|letter|message)\b/i,
+    words: /\b(guest|he|she|they|mr|mrs|ms|man|lady|couple)\b.{0,20}\b(handed in|left|passed|gave) ((us|me) )?an? (\w+ )?(note|letter|message)\b/i,
     action: 'Read the note and decide. Nothing in it has been approved.',
   },
   passport: {
@@ -83,7 +83,7 @@ const topics = {
     label: 'no-show or disputed charge',
     words: /\bno-?show\b|\bdisput\w*|\b(over|double )charg\w*|\bcharged (\w+ )?twice\b/i,
     action: 'Decide whether to apply the charge.',
-    cases: [[/disput|cancel|twice|double|overcharg/i, "Check the guest's claim before the charge is confirmed or reversed."]],
+    cases: [[/disput|cancel|twice|double|overcharg|\b(says|claims|never|wrong\w*)\b/i, "Check the guest's claim before the charge is confirmed or reversed."]],
     needsRoom: true,
   },
   unpaidBill: {

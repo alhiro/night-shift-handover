@@ -126,6 +126,22 @@ test('the model cannot play down something serious', async () => {
   assert.equal(await done('Guest in 622 was sick, doctor came, resolved.', 'resolved'), 'fyi')
 })
 
+test('only events the word rules cannot read go to the model, and they still link', async () => {
+  const asked: string[] = []
+  const ask: Ask = async (system, user, schema) => {
+    asked.push(user)
+    return answers({ block: 1, topic: 'roomSafe', status: 'open' })(system, user, schema)
+  }
+  const events = [
+    event('02 01:00', 'The vault jammed, watch is inside.', { room: '623', type: 'maintenance' }),
+    event('02 02:00', 'TV is broken.', { room: '624', type: 'maintenance' }),
+    event('03 01:00', 'Room safe opened by the vendor.', { room: '623', type: 'maintenance', status: 'resolved' }),
+  ]
+  assert.deepEqual((await run('03', events, '', ask)).brief, ['pending still_open Room 624: tv', 'fyi newly_resolved Room 623: room safe'])
+  assert.equal(asked.length, 1)
+  assert.ok(asked[0]!.includes('vault') && !asked[0]!.includes('TV'))
+})
+
 test('a landmark is not the room, and a plain word beats a vague label', async () => {
   const leak = await run('03', [], night('Leak in the corridor (near 617), still dripping.'), answers({ block: 1, topic: 'leak', rooms: ['617'], status: 'open' }))
   assert.deepEqual(leak.brief, ['act new_tonight Corridor, near room 617: water leak'])

@@ -35,8 +35,15 @@ npm run dev      # http://localhost:3000
 npm run check    # lint, types and tests; npm run build runs this first
 ```
 
-Set `ANTHROPIC_API_KEY` (see `.env.example`) to let Claude read the free-text log. Without it the service still
-works: word rules read the log, foreign text stays untranslated, and the handover says so.
+Set `ANTHROPIC_API_KEY` (see `.env.example`) to let Claude read the free-text log and unusual events. Without it the
+service still works: word rules read everything, foreign text stays untranslated, and the handover says so.
+
+Two checks need a running service, because they look at what the model does:
+
+```bash
+npm run repeat -- 2026-05-30 5 https://night-shift-handover-lake.vercel.app   # does the same log give the same items?
+npm run labels -- https://night-shift-handover-lake.vercel.app                # does it understand words the rules do not know?
+```
 
 ## The answer
 

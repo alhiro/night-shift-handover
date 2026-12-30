@@ -156,6 +156,7 @@ test('reads who left the note, every room in a list, and whether a lost thing wa
   const line = async (text: string) => (await run('03', [event('03 01:00', text)])).items.map((item) => `${item.title}: ${item.action}`)
   assert.match((await line('Red car blocks the fire exit, I left a note on it.'))[0]!, /^Hotel: safety/)
   assert.match((await line('Guest left a note about his bill.'))[0]!, /guest note/)
+  assert.match((await line('The guest of 534 gave me a letter for the manager.'))[0]!, /guest note/)
   assert.match((await line('Two rooms, 526 and 528, hear a party.'))[0]!, /^Rooms 526 and 528/)
   assert.match((await line('527 and 529 have no hot water.'))[0]!, /^Rooms 527 and 529/)
   assert.match((await line('Lost ring of 530 is still not found.'))[0]!, /Keep looking/)
@@ -177,6 +178,7 @@ test('a refund somebody asks for is a decision, not a task to finish', async () 
   assert.equal(await action('Guest wants a refund for the closed pool, told him the manager will decide.'), 'Decide on the refund and tell the guest.')
   assert.equal(await action('Requested deposit refund and an invoice.'), 'Confirm the refund and the invoice were done, or do them now.')
   assert.equal(await action('Minibar bill has not been paid.'), 'Settle the bill with the guest.')
+  assert.match(await action('Guest says he was overcharged.') ?? '', /Check the guest's claim/)
 })
 
 test('a waived deposit is information, not a debt', async () => {

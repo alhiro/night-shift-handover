@@ -93,3 +93,11 @@ Status is one of: active, solved, replaced, recurring.
   from the first half and the topic from the second.
 - **How it was found:** checking a sentence in `DECISIONS.md` against the code before committing it.
 - **Fix:** `splitMatters` also cuts inside a bullet or a sentence, but only where another room comes with another topic.
+
+## 13. An invoice became a debt (solved)
+
+- **What happened:** "504 wants an invoice" came back as "unpaid bill. Settle the bill with the guest." The model picks a
+  topic by its name, and the names were `bill`, `refund`, `safe` and `key`.
+- **How it was found:** a small feed sent to the deployed service, after the tests were green.
+- **Fix:** names that say what they mean, such as `unpaidBill` and `refundOrInvoice`. `npm run labels` sends 26 sentences the
+  word rules do not know and counts how many get the right label.

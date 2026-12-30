@@ -11,7 +11,7 @@ handover for one morning. The page at `/` calls the same endpoint.
 | --- | --- | --- |
 | 1 | `lib/input.ts` | Reject bad input with a clear 4xx |
 | 2 | `lib/entries.ts` | Turn events and log text into one list of entries, each on its own night |
-| 3 | `lib/reader.ts` | Let the model read the log text, then check its answer against the log |
+| 3 | `lib/reader.ts` | Let the model read the log text, and events the word rules cannot read, then check its answer |
 | 4 | `lib/threads.ts` | Link entries across nights, decide state and priority |
 | 5 | `lib/flags.ts` | Say what is incomplete or contradictory |
 | 6 | `lib/handover.ts` | Write the items, then check that everything is backed by the input |
@@ -40,10 +40,30 @@ Run `npm run check` (lint, types, tests). `npm run build` runs it first, so a re
 
 When you change a rule in `lib/`, add the case to `test/` first. Use made-up rooms and names, not the sample ones.
 
-When you change the prompt or the model, the tests cannot see it. Deploy, then run `npm run repeat -- 2026-05-30 10 <url>`
-and the same for 2026-05-29. Every run has to give the same items.
+The tests cannot see what the model does. When you change the prompt, a topic name or the model, deploy and run:
+
+- `npm run repeat -- 2026-05-30 10 <url>`, and the same for 2026-05-29. Every run has to give the same items.
+- `npm run labels -- <url>`. It sends sentences the word rules do not know. The number should not go down.
 
 ## When something breaks
 
 Look in `MEMORY.md` first. Every mistake we already paid for is there, with the fix and what not to try again.
 Add yours when you fix it.
+
+<!-- BEGIN:nextjs-agent-rules -->
+
+## This is NOT the Next.js you know
+
+This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+
+This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+
+<!-- END:nextjs-agent-rules -->
+
+<!-- BEGIN:nextjs-agent-upgrade -->
+
+## Next.js upgrade reminders
+
+Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
+
+<!-- END:nextjs-agent-upgrade -->

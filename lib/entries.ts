@@ -33,7 +33,13 @@ const OPEN = ['unresolved', 'pending', 'open']
 const TO_DO = /\b(holding|needs? to|waiting for|pending|not yet|still (waiting|needs?|to)|will (come|return|collect|call)|to be (collected|done|fixed|confirmed)|follow[- ]?up)\b/i
 const ROUTINE: Record<string, Topic> = { check_in: 'checkin', walk_in: 'walkin' }
 
-/** `reading` is only there for a foreign description. */
+const topicOfType = (event: HotelEvent) => findTopic((event.type ?? '').replaceAll('_', ' '))
+
+/** The word rules read the events. The model only gets what they cannot read: another language, or no known topic. */
+const isUnclear = (event: HotelEvent) =>
+  looksForeign(event.description) || (event.description.trim() !== '' && findTopic(event.description) === 'other' && topicOfType(event) === 'other')
+
+/** `reading` is only there for an unclear description. */
 function fromEvent(event: HotelEvent, timezone: string, reading: Reading | undefined): Entry {
   const at = Date.parse(event.timestamp)
   const type = event.type ?? ''
@@ -43,7 +49,7 @@ function fromEvent(event: HotelEvent, timezone: string, reading: Reading | undef
   const flags: string[] = []
 
   let topic = reading?.topic ?? findTopic(text)
-  if (topic === 'other') topic = findTopic(type.replaceAll('_', ' '))
+  if (topic === 'other') topic = topicOfType(event)
   if (type === 'guest_message') topic = 'guestNote'
   else if (closed && ROUTINE[type]) topic = ROUTINE[type]
 
@@ -63,7 +69,7 @@ function fromEvent(event: HotelEvent, timezone: string, reading: Reading | undef
     text,
     language: reading ? (reading.english ? reading.language : 'unknown') : 'en',
     topic,
-    rooms: event.room ? [event.room] : findRooms(text),
+    rooms: event.room ? [event.room] : (reading?.rooms ?? findRooms(text)),
     near: event.room ? null : findNear(text),
     open: !closed || toDo,
     flags,
@@ -232,20 +238,18 @@ export async function readEntries(request: HandoverRequest, ask: Ask | null, log
   const { nights, warnings: logWarnings } = splitLog(request.proseText, morningDate)
   warnings.push(...logWarnings)
   const readNights = nights.filter((night) => night.morning <= morningDate)
-  const foreign = upToMorning.filter((event) => looksForeign(event.description))
+  const unclear = [...Map.groupBy(upToMorning.filter(isUnclear), (event) => morningOf(Date.parse(event.timestamp), hotel.timezone)).values()]
 
   // One call per night, so a night that was read once gives the same answer on every later morning.
-  const [foreignRead, ...nightsRead] = await Promise.all([
-    readBlocks(foreign.map((event) => event.description), ask, log),
-    ...readNights.map((night) => readBlocks(night.blocks, ask, log)),
+  const [eventsRead, nightsRead] = await Promise.all([
+    Promise.all(unclear.map((night) => readBlocks(night.map((event) => event.description), ask, log))),
+    Promise.all(readNights.map((night) => readBlocks(night.blocks, ask, log))),
   ])
+  const readings = new Map(unclear.flatMap((night, index) => night.map((event, position) => [event, eventsRead[index]!.readings[position]!])))
 
   const entries: Entry[] = upToMorning
     .sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp))
-    .map((event) => {
-      const index = foreign.indexOf(event)
-      return fromEvent(event, hotel.timezone, foreignRead!.readings[index])
-    })
+    .map((event) => fromEvent(event, hotel.timezone, readings.get(event)))
 
   const leftOut: LeftOut[] = []
   readNights.forEach((night, index) => {
@@ -258,10 +262,8 @@ export async function readEntries(request: HandoverRequest, ask: Ask | null, log
   // The sort is stable: within a night, log text comes after the events because it is written at the end of the shift.
   entries.sort((a, b) => a.morning.localeCompare(b.morning))
 
-  const usedModel = [foreignRead!, ...nightsRead].every((read) => read.usedModel)
-  if (!usedModel && (foreign.length > 0 || readNights.length > 0)) {
-    warnings.push('The night log was read without the language model. Compare the log items with their source.')
-  }
+  const usedModel = [...eventsRead, ...nightsRead].every((read) => read.usedModel)
+  if (!usedModel) warnings.push('Part of this was read without the language model. Compare the items with their source.')
   log('entries_read', {
     entries: entries.length,
     chatter: leftOut.map(({ id }) => id),
