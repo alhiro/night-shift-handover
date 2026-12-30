@@ -1,7 +1,7 @@
 import type { Entry } from './entries.ts'
 import { isOpen, last, type Thread } from './threads.ts'
 import { addDays, dayLabel, weekday } from './time.ts'
-import { HEDGE, TOPICS } from './topics.ts'
+import { HEDGE, shareWord, TOPICS } from './topics.ts'
 
 /** Something incomplete or contradictory in the records. We say it, we never fill it in. */
 export interface Flag {
@@ -42,6 +42,9 @@ export function findFlags(threads: Thread[], entries: Entry[], morning: string):
   if (settled) flags.push({ text: `Recorded as settled (${settled.when}), then raised again.` })
 
   const sameRoom = entries.filter((entry) => main.room !== null && entry.rooms.includes(main.room))
+  // "Toilet leaking" and "plumber fixed the toilet" have different topics. Hint at it, a wrong merge would hide the leak.
+  const closer = sameRoom.slice(sameRoom.indexOf(latest) + 1).find((entry) => !entry.open && shareWord(entry.text, latest.text))
+  if (closer) flags.push({ text: `A later entry for this room is closed and may settle this (${closer.when}).`, refs: [closer.id] })
   if (TOMORROW.test(latest.text)) flags.push(whichTomorrow(latest, sameRoom))
   if (main.topic === 'occupancy') flags.push(...stillCheckedIn(main, sameRoom))
   if (main.topic === 'refundOrInvoice' && /deposit/i.test(latest.text) && !sameRoom.some((entry) => /deposit.*(taken|collected|paid)/i.test(entry.text))) {

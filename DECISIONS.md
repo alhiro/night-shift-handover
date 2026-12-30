@@ -1,7 +1,7 @@
 # Decisions
 
-**Time:** 30 December 2026, 17:15 to 19:20 WIB, in one sitting. That includes waiting for repository access and an API
-key, while the rest went on.
+**Time:** 30 December 2026, 17:15 to 19:30 WIB, in one sitting. That is a little over two hours, and it includes waiting for
+repository access and an API key while the rest went on.
 
 **How it was made:** with Claude, from start to finish. I brought the rules I already work by: simple code, a bug memory
 in the repo, one thin rules file, lint that can block the build. I chose the hosting and which model to use. Claude wrote
@@ -45,12 +45,14 @@ the code, the tests and the first draft of this file.
 Something is open until the log says it is closed. "I assume it sorted itself out" stays open.
 
 When it is not clear that two entries belong together, I show two items. A manager can live with a duplicate. A wrong
-merge hides something that is still open.
+merge hides something that is still open. If a later entry for the same room is closed and mentions the same thing, the
+open item says so.
 
 ## Keeping it grounded
 
 **The model reads, the code decides.** Code cuts the log into blocks. Claude Haiku 5.5 gives one answer per block:
-language, translation, topic, rooms, and whether it is finished. State, priority and action come from code.
+language, translation, topic, rooms, and whether it is finished. State, priority and action come from code. Events are
+read by word rules, and only those the rules cannot read go to the model.
 
 So a manager only ever reads three kinds of text: the original words in quotes, a translation that is marked as one, and
 fixed sentences from the code. The model has no place to write anything else.
@@ -98,18 +100,22 @@ again. Checking this way caught three more mistakes, all in [MEMORY.md](MEMORY.m
 npm run repeat -- 2026-05-30 10 https://night-shift-handover-lake.vercel.app
 ```
 
-Same check against the deployed service at `0b68dd6`: 10 of 10 fresh reads gave the same 19 items for 30 May, and 10 of 10
+Same check against the deployed service at `0460b90`: 10 of 10 fresh reads gave the same 19 items for 30 May, and 10 of 10
 the same 13 items for 29 May.
+
+The model is worth its trouble: of 26 new sentences the word rules alone label 5 right. With the model it was 26, 25 and 25
+in three reads (`npm run labels`).
 
 ## Limits on unseen input
 
-- English events are sorted by word rules, not by the model. An unusual problem ends up as "Read the entry and follow
-  up": shown, but not understood.
+- An event goes to the model only when the word rules find nothing in it. A known word in another meaning is read wrong:
+  "Guest lost his voice" becomes lost property.
 - A bullet with two problems becomes two items only when they are about different rooms. Otherwise the second one is in the
   quote, but gets no item of its own.
 - A night needs a date in its heading. Without one, the log counts as last night's and a warning says so.
 - Rooms in the log have to be written as numbers, or as "room A12". "Room twelve-oh-four" is missed.
-- Links need the same topic. "Aircon broken" one night and "too hot in here" the next stay two items.
+- Links need the same topic. "Toilet is leaking" one night and "plumber fixed the toilet" the next stay two items, with a
+  hint on the open one.
 - Translations are only checked for numbers. In one test "the ring of the guest in 1502 was found" came back as "The
   guest's ring was found in room 1502". That is why the original is always one click away.
 - The same request gives the same answer, because the reading is remembered. A log with one word changed is read again,

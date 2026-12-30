@@ -173,6 +173,17 @@ test('two rooms with two problems are two items, also in one bullet or sentence'
   assert.deepEqual(await titles('Room A12 has no hot water.'), ['Room A12: hot water'])
 })
 
+test('says so when a later entry may have settled an open matter under another name', async () => {
+  const leak = event('02 01:00', 'Toilet is leaking.', { room: '535' })
+  const fixed = event('03 01:00', 'Plumber fixed the toilet.', { room: '535', status: 'resolved' })
+  const tv = event('03 02:00', 'TV works again.', { room: '535', status: 'resolved' })
+  const { items } = await run('03', [leak, fixed, tv])
+  const open = items.find((item) => item.state === 'still_open')!
+  assert.match(open.flags.join(), /may settle this \(Tue 3 Mar 01:00\)/)
+  assert.deepEqual(open.refs, [leak.id, fixed.id])
+  assert.deepEqual((await run('03', [leak, tv])).items[0]!.flags, [])
+})
+
 test('a refund somebody asks for is a decision, not a task to finish', async () => {
   const action = async (text: string) => (await run('03', [event('03 01:00', text, { room: '524' })])).items[0]!.action
   assert.equal(await action('Guest wants a refund for the closed pool, told him the manager will decide.'), 'Decide on the refund and tell the guest.')
