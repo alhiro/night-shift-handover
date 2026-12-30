@@ -23,6 +23,9 @@ export interface Item {
 export interface Source {
   text: string // the original event description, or an exact excerpt of the night log
   when: string
+  room?: string | null // the rest is only there when it was logged
+  guest?: string | null
+  status?: string | null
   translation?: string
 }
 
@@ -35,15 +38,15 @@ export interface Handover {
 }
 
 const languages = new Intl.DisplayNames(['en'], { type: 'language', fallback: 'code' })
-const isTranslated = (entry: Entry) => entry.language !== 'en' && entry.language !== 'unknown'
+const isTranslated = (entry: Pick<Entry, 'language'>) => entry.language !== 'en' && entry.language !== 'unknown'
 
 function titleOf(threads: Thread[]): string {
   const { topic, thing, entries } = threads[0]!
   const { label, building, needsRoom } = TOPICS[topic]
   const rooms = threads.map((thread) => thread.room).filter((room) => room !== null)
   const near = entries.find((entry) => entry.near)?.near
-  const guest = entries.findLast((entry) => entry.guest)?.guest
-  const type = entries.at(-1)!.type.replaceAll('_', ' ')
+  const guest = entries.findLast((entry) => entry.event?.guest)?.event?.guest
+  const type = entries.at(-1)!.event?.type?.replaceAll('_', ' ')
 
   let place = needsRoom ? 'Room not recorded' : 'Hotel'
   if (rooms.length > 0) place = `Room${rooms.length > 1 ? 's' : ''} ${join(rooms)}`
@@ -135,8 +138,9 @@ export async function buildHandover(request: HandoverRequest, ask: Ask | null, l
 
   const shown = new Set(items.flatMap((item) => item.refs))
   const sources: Record<string, Source> = {}
-  for (const entry of entries.filter((entry) => shown.has(entry.id))) {
-    sources[entry.id] = { text: entry.quote, when: entry.when, ...(isTranslated(entry) && { translation: entry.text }) }
+  for (const { id, quote, when, event, ...entry } of entries.filter((entry) => shown.has(entry.id))) {
+    const { room, guest, status } = event ?? {}
+    sources[id] = { text: quote, when, room, guest, status, translation: isTranslated(entry) ? entry.text : undefined }
   }
 
   const handover = { morningDate, hotel, items, sources, warnings }

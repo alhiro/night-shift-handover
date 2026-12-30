@@ -13,13 +13,12 @@ export interface Entry {
   quote: string // the original words
   text: string // the same in English, for the word rules
   language: string // "en", another code, or "unknown" when it could not be translated
-  type: string
   topic: Topic
   rooms: string[]
   near: string | null
-  guest: string | null
   open: boolean
   flags: string[] // what is incomplete or odd about this entry
+  event: HotelEvent | null // null when it comes from the night log
 }
 
 const CLOSED = ['resolved', 'closed', 'done', 'completed']
@@ -55,13 +54,12 @@ function fromEvent(event: HotelEvent, timezone: string, reading: Reading | null)
     quote: event.description,
     text,
     language: reading ? (reading.english ? reading.language : 'unknown') : 'en',
-    type,
     topic,
     rooms: event.room ? [event.room] : findRooms(text),
     near: event.room ? null : findNear(text),
-    guest: event.guest ?? null,
     open: !closed || toDo,
     flags,
+    event,
   }
 }
 
@@ -75,13 +73,12 @@ function fromLog(reading: Reading, id: string, morning: string): Entry {
     quote: reading.quote,
     text,
     language: reading.english ? reading.language : 'unknown',
-    type: '',
     topic: reading.topic,
     rooms: reading.rooms,
     near: findNear(text),
-    guest: null,
     open: reading.open,
     flags: [],
+    event: null,
   }
 }
 

@@ -18,7 +18,8 @@ export const isOpen = (thread: Thread) => last(thread).open
 function sameMatter(thread: Thread, entry: Entry, room: string | null): boolean {
   if (thread.topic !== entry.topic || thread.thing !== findThing(entry.topic, entry.text)) return false
   if (room || thread.room) return room === thread.room
-  if (entry.guest && thread.entries.some((earlier) => earlier.guest === entry.guest)) return true
+  const guest = entry.event?.guest
+  if (guest && thread.entries.some((earlier) => earlier.event?.guest === guest)) return true
   // With no room and no guest, only link things that belong to the building, in the same place.
   if (!TOPICS[entry.topic].building) return false
   const near = thread.entries.find((earlier) => earlier.near)?.near
@@ -31,7 +32,7 @@ function sameMatter(thread: Thread, entry: Entry, room: string | null): boolean 
 const REPAIRS: Topic[] = ['aircon', 'leak', 'wifi', 'safe', 'equipment']
 const REPAIRED = /\b(fixed|repaired|replaced|working again|plumber|electrician|technician|engineer|maintenance|vendor)\b/i
 
-/** "305 is fixed now" does not say what was fixed. That is only clear when the room has one open repair. */
+/** "501 is fixed now" does not say what was fixed. That is only clear when the room has one open repair. */
 function onlyOpenRepair(threads: Thread[], entry: Entry, room: string | null): Thread | undefined {
   if (entry.topic !== 'other' || !room || !REPAIRED.test(entry.text)) return undefined
   const repairs = threads.filter((thread) => thread.room === room && isOpen(thread) && REPAIRS.includes(thread.topic))

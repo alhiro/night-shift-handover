@@ -159,17 +159,23 @@ function ItemView({ item, sources }: { item: Item; sources: Record<string, Sourc
         </summary>
         {/* React prints these as plain text, so HTML inside a log entry is shown and never runs. */}
         {item.refs.map((ref) => (
-          <blockquote key={ref}>
-            <cite>
-              {sources[ref]?.when} · {ref}
-            </cite>
-            <p>{sources[ref]?.text}</p>
-            {sources[ref]?.translation && <p className="translation">Translation: {sources[ref].translation}</p>}
-          </blockquote>
+          <SourceView key={ref} id={ref} source={sources[ref]!} />
         ))}
         <p className="reason">Why it is here: {item.reason}</p>
       </details>
     </article>
+  )
+}
+
+function SourceView({ id, source }: { id: string; source: Source }) {
+  const { text, when, room, guest, status, translation } = source
+  const facts = [when, room && `room ${room}`, guest, status && `status ${status}`, id].filter(Boolean)
+  return (
+    <blockquote>
+      <cite>{facts.join(' · ')}</cite>
+      <p>{text}</p>
+      {translation && <p className="translation">Translation: {translation}</p>}
+    </blockquote>
   )
 }
 

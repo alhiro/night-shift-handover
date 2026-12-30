@@ -170,7 +170,7 @@ const LIST = /\brooms?\s+(\d{2,4}(?:\s*(?:,|&|and)\s*(?:and\s+)?\d{2,4})*)/gi
 const LANDMARK = /\b(?:near|outside|beside|opposite|next to)\s+(?:room\s+)?(\d{3,4})\b/i
 const NUMBER = /(?<![\d.,:$-]|\b(?:SGD|USD|IDR|RM|Rp|MYR)\s?)\b(?!0|19\d\d|20\d\d)\d{3,4}(?![\d.,:]?\d|\s?(?:am|pm|hrs?|sgd|%))/g
 
-/** A room used as a landmark, as in "corridor leak near room 215". */
+/** A room used as a landmark, as in "corridor leak near room 501". */
 export function findNear(text: string): string | null {
   return LANDMARK.exec(text)?.[1] ?? null
 }
@@ -182,7 +182,7 @@ export function findAreas(text: string): string[] {
   return (text.match(AREA) ?? []).map((area) => area.toLowerCase())
 }
 
-/** Rooms the text is about: a written list ("rooms 301, 302"), otherwise the first room number. */
+/** Rooms the text is about: a written list ("rooms 501, 502"), otherwise the first room number. */
 export function findRooms(text: string): string[] {
   const near = findNear(text)
   const listed = [...text.matchAll(LIST)].flatMap((match) => match[1]!.match(/\d+/g) ?? [])

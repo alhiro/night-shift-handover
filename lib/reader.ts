@@ -126,7 +126,8 @@ function missesSomething(block: string, quotes: string[]): boolean {
   return findTopic(rest) !== 'other' || findRooms(rest).length > 0
 }
 
-const cache = new Map<string, Reading[][]>()
+/** Nights already read by this instance. The same words always give the same handover. */
+export const cache = new Map<string, Reading[][]>()
 
 /** Reads numbered blocks of text. Returns the readings for each block, never fewer than one. */
 export async function readBlocks(blocks: string[], ask: Ask | null, log: Log): Promise<{ readings: Reading[][]; usedModel: boolean }> {

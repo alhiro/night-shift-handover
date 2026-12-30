@@ -32,11 +32,11 @@ export function findFlags(threads: Thread[], entries: Entry[], morning: string):
     const asks = amounts ? ` It mentions ${amounts}; no staff entry approves that.` : ' Nothing it asks for has been approved.'
     flags.push({ text: `This contains instructions written for software. They were not followed.${asks}` })
   }
-  const guests = [...new Set(main.entries.map((entry) => entry.guest).filter(Boolean))]
+  const guests = [...new Set(main.entries.map((entry) => entry.event?.guest).filter(Boolean))]
   if (guests.length > 1) flags.push({ text: `The entries name different guests: ${guests.join(', ')}.` })
   if (!isOpen(main)) return flags
 
-  const someone = main.room || main.entries.some((entry) => entry.near || entry.guest)
+  const someone = main.room || main.entries.some((entry) => entry.near || entry.event?.guest)
   if (TOPICS[main.topic].needsRoom && !someone) flags.push({ text: 'No room or guest was recorded.' })
   if (HEDGE.test(latest.text)) flags.push({ text: 'The log only assumes this is fine. Nobody confirmed it.' })
 
@@ -60,7 +60,7 @@ function whichTomorrow(entry: Entry, sameRoom: Entry[]): Flag {
   if (entry.hour !== null && entry.hour >= 12) return { text: `${tomorrow} means ${dayLabel(entry.morning)}.` }
   const either = `${tomorrow} can mean ${dayLabel(entry.morning)} or ${dayLabel(addDays(entry.morning, 1))}.`
   for (const other of sameRoom) {
-    const nights = other.type.startsWith('check_in') && /\bstaying (\d+) nights?\b/i.exec(other.text)
+    const nights = other.event?.type?.startsWith('check_in') && /\bstaying (\d+) nights?\b/i.exec(other.text)
     if (nights) {
       const checkOut = addDays(other.morning, Number(nights[1]) - 1)
       return { text: `${either} The ${nights[1]}-night stay logged ${other.when} points to ${dayLabel(checkOut)}. Confirm it.`, refs: [other.id] }
@@ -72,7 +72,7 @@ function whichTomorrow(entry: Entry, sameRoom: Entry[]): Flag {
 function stillCheckedIn(thread: Thread, sameRoom: Entry[]): Flag[] {
   const checkIn = sameRoom.findLast((entry) => entry.topic === 'checkin')
   if (!checkIn || sameRoom.some((entry) => entry.topic === 'checkout')) return []
-  const who = checkIn.guest ?? 'a guest'
+  const who = checkIn.event?.guest ?? 'a guest'
   return [{ text: `The records disagree: ${who} was checked in ${checkIn.when} and no check-out is logged, but staff found the room unused.`, refs: [checkIn.id] }]
 }
 
