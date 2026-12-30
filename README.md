@@ -57,6 +57,7 @@ works: word rules read the log, foreign text stays untranslated, and the handove
     }
   ],
   "sources": { "evt_0007": { "text": "…", "when": "Wed 27 May 00:15", "room": "309", "guest": "…", "status": "unresolved" } },
+  "leftOut": [{ "id": "log-2026-05-28-12", "when": "…", "text": "…" }], // greetings and small talk, word for word
   "warnings": [],
   "requestId": "…"                // search the logs for this
 }

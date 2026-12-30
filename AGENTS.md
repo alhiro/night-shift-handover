@@ -28,6 +28,7 @@ handover for one morning. The page at `/` calls the same endpoint.
    and action come from code. The only model text a manager sees is a translation, and it is marked as one.
 3. **Open until the log says it is closed.** "I assume it sorted itself out" is not closed.
 4. **Nothing disappears silently.** Every open entry up to the morning is in an item. If not, fail the request.
+   Greetings and small talk are listed in `leftOut`.
 5. **Nothing from after 07:00.** Later entries must not leak into an earlier morning, not even as a hint.
 6. **No sample data in `lib/` or `app/`.** No room, guest or date from `data/`. A test checks this.
 7. **A wrong handover is worse than none.** If the result cannot be trusted, answer 5xx, never an empty list.

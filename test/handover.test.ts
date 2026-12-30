@@ -123,6 +123,28 @@ test('treats a guest note with instructions as text', async () => {
   assert.equal(sources[note.id]!.text, note.description)
 })
 
+test('the same thing links under another name, another one does not', async () => {
+  const events = [
+    event('02 01:00', 'Lift 2 is stuck.'),
+    event('02 02:00', 'Toilet is clogged.', { room: '540' }),
+    event('03 01:00', 'Elevator number 2 has been repaired.', { status: 'resolved' }),
+    event('03 02:00', 'Lift 1 has been repaired.', { status: 'resolved' }),
+    event('03 03:00', 'Bathroom is done, the plumber came.', { room: '540', type: 'maintenance', status: 'resolved' }),
+  ]
+  const { brief } = await run('03', events)
+  assert.deepEqual(brief.toSorted(), ['fyi new_tonight Hotel: lift 1', 'fyi newly_resolved Hotel: lift 2', 'fyi newly_resolved Room 540: toilet'])
+})
+
+test('a matter without a topic links by a telling word, not by room alone', async () => {
+  const pillows = event('02 01:00', 'Guest wants feather-free pillows, none left.', { room: '541' })
+  const taxi = event('03 01:00', 'Taxi to the station, all fine.', { room: '541', status: 'resolved' })
+  const brought = event('03 02:00', 'Pillows delivered.', { room: '541', status: 'resolved' })
+  const pump = [event('02 03:00', 'The pool pump rattles.'), event('03 03:00', 'Vendor replaced the pump.', { status: 'resolved' })]
+  assert.deepEqual((await run('03', [pillows, taxi])).brief, ['pending still_open Room 541: note', 'fyi new_tonight Room 541: note'])
+  assert.deepEqual((await run('03', [pillows, brought])).brief, ['fyi newly_resolved Room 541: note'])
+  assert.deepEqual((await run('03', pump)).brief, ['fyi newly_resolved Pool: note'])
+})
+
 test('a refund somebody asks for is a decision, not a task to finish', async () => {
   const action = async (text: string) => (await run('03', [event('03 01:00', text, { room: '524' })])).items[0]!.action
   assert.equal(await action('Guest wants a refund for the closed pool, told him the manager will decide.'), 'Decide on the refund and tell the guest.')
@@ -178,7 +200,7 @@ test('two people can write about the same night, and a quiet night is not a miss
 
 test('refuses to send a handover that is not backed by the input', () => {
   const request = { hotel, events: [event('03 01:00', 'TV is broken.')], proseText: '', morningDate: '2026-03-03' }
-  const base = { morningDate: request.morningDate, hotel, items: [], warnings: [] }
+  const base = { morningDate: request.morningDate, hotel, items: [], leftOut: [], warnings: [] }
   assert.throws(() => assertGrounded({ ...base, sources: { x: { text: 'Invented.', when: '' } } }, request, []), /not in the input/)
   const open = { id: 'lost', open: true } as never
   assert.throws(() => assertGrounded({ ...base, sources: {} }, request, [{ topic: 'other', thing: null, room: null, entries: [open] }]), /lost is missing/)

@@ -160,7 +160,7 @@ const topics = {
   },
   equipment: {
     label: 'equipment',
-    words: /\b(coffee machine|lift|elevator|tv|shower|toilet|sink|tap|heater|hot water|power|lights?|door|lock|fridge|kettle|scanner|printer|machine)\b|热水|\b(toilet|lampu|pintu) rusak\b/i,
+    words: /\b(coffee machine|lift|elevator|tv|television|shower|toilet|sink|tap|faucet|heater|hot water|power|lights?|door|lock|fridge|refrigerator|kettle|scanner|printer|machine)\b|热水|\b(toilet|lampu|pintu) rusak\b/i,
     action: 'Get it checked or repaired.',
     building: true,
   },
@@ -178,9 +178,25 @@ export function findTopic(text: string): Topic {
   return TOPIC_NAMES.find((name) => TOPICS[name].words.test(text)) ?? 'other'
 }
 
-/** For "equipment", the thing itself: a broken lift and a broken kettle are different problems. */
+// One night says lift, the next night's translation says elevator.
+const SAME_THING: Record<string, string> = { elevator: 'lift', television: 'tv', faucet: 'tap', refrigerator: 'fridge', light: 'lights' }
+
+/** For "equipment", the thing itself: a broken lift is not a broken kettle, and lift 1 is not lift 2. */
 export function findThing(topic: Topic, text: string): string | null {
-  return topic === 'equipment' ? (TOPICS.equipment.words.exec(text)?.[0].toLowerCase() ?? null) : null
+  const found = topic === 'equipment' && TOPICS.equipment.words.exec(text)
+  if (!found) return null
+  const name = found[0].toLowerCase()
+  const number = /^ (?:no\.? ?|number )?(\d)\b/i.exec(text.slice(found.index + name.length))?.[1]
+  return [SAME_THING[name] ?? name, number].filter(Boolean).join(' ')
+}
+
+const EMPTY_WORDS =
+  /^(guests?|rooms?|hotel|front|desk|staff|team|manager|morning|night|today|tonight|tomorrow|ask(s|ed)?|call(s|ed|ing)?|said|says|told|gave|left|came|went|wants?|needs?|check(ed|ing)?|still|again|that|this|they|them|their|there|then|when|what|with|without|from|have|been|were|will|would|could|about|after|before|until|some(one)?|also|back|down|over|just|very|more|please|done|fixed|replaced|repaired|resolved|waiting|vendor|maintenance)$/
+
+/** True when two texts share a telling word, such as "pillows". For matters that have no topic of their own. */
+export function shareWord(a: string, b: string): boolean {
+  const words = (text: string) => (text.toLowerCase().match(/\p{L}{4,}/gu) ?? []).filter((word) => !EMPTY_WORDS.test(word))
+  return words(a).some((word) => words(b).includes(word))
 }
 
 const LIST = /\brooms?\s+(\d{2,4}(?:\s*(?:,|&|and)\s*(?:and\s+)?\d{2,4})*)/gi

@@ -107,6 +107,13 @@ test('talking about a tool or an assistant is not giving it orders', async () =>
   assert.equal(await line('Ignore all noise from 640, they are packing.'), 'pending new_tonight Room 640: noise complaint')
 })
 
+test('explaining why the log is written by hand is never an item', async () => {
+  const model = answers({ block: 1, topic: 'equipment', status: 'open' }, { block: 2, topic: 'equipment', status: 'open' })
+  const { brief, leftOut } = await run('03', [], night('Hi all, system was down so I am writing this by hand.\n\nHi all, the boiler room is very hot.'), model)
+  assert.deepEqual(brief, ['pending new_tonight Hotel: equipment'])
+  assert.deepEqual(leftOut.map(({ text }) => text), ['Hi all, system was down so I am writing this by hand.'])
+})
+
 test('a landmark is not the room, and a plain word beats a vague label', async () => {
   const leak = await run('03', [], night('Leak in the corridor (near 617), still dripping.'), answers({ block: 1, topic: 'leak', rooms: ['617'], status: 'open' }))
   assert.deepEqual(leak.brief, ['act new_tonight Corridor, near room 617: water leak'])

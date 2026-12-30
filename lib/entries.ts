@@ -21,6 +21,13 @@ export interface Entry {
   event: HotelEvent | null // null when it comes from the night log
 }
 
+/** A greeting or sign-off in the log. It is no item, but the reader can still see that it was left out. */
+export interface LeftOut {
+  id: string
+  when: string
+  text: string
+}
+
 const CLOSED = ['resolved', 'closed', 'done', 'completed']
 const OPEN = ['unresolved', 'pending', 'open']
 const TO_DO = /\b(holding|needs? to|waiting for|pending|not yet|still (waiting|needs?|to)|will (come|return|collect|call)|to be (collected|done|fixed|confirmed)|follow[- ]?up)\b/i
@@ -235,11 +242,11 @@ export async function readEntries(request: HandoverRequest, ask: Ask | null, log
       return fromEvent(event, hotel.timezone, foreignRead!.readings[index])
     })
 
-  const chatter: string[] = []
+  const leftOut: LeftOut[] = []
   readNights.forEach((night, index) => {
     nightsRead[index]!.readings.forEach((reading, position) => {
       const id = `log-${night.morning}-${String(position + 1).padStart(2, '0')}`
-      if (reading.chatter) chatter.push(id)
+      if (reading.chatter) leftOut.push({ id, when: nightLabel(night.morning), text: reading.quote })
       else entries.push(fromLog(reading, id, night.morning))
     })
   })
@@ -252,7 +259,7 @@ export async function readEntries(request: HandoverRequest, ask: Ask | null, log
   }
   log('entries_read', {
     entries: entries.length,
-    chatter,
+    chatter: leftOut.map(({ id }) => id),
     leftOutAfterMorning: events.length - upToMorning.length,
     nightsLeftOut: nights.length - readNights.length,
     reader: usedModel ? 'model' : 'rules',
@@ -263,5 +270,5 @@ export async function readEntries(request: HandoverRequest, ask: Ask | null, log
   const first = [...logged].sort()[0]
   const week = [6, 5, 4, 3, 2, 1, 0].map((days) => addDays(morningDate, -days))
   const missingNights = first ? week.filter((day) => day > first && !logged.has(day)) : []
-  return { entries, warnings, missingNights, nothingLogged: !first }
+  return { entries, leftOut, warnings, missingNights, nothingLogged: !first }
 }

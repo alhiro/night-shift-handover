@@ -1,5 +1,5 @@
 import type { Entry } from './entries.ts'
-import { findAreas, findThing, LEAVING, TOPICS, type Topic } from './topics.ts'
+import { findAreas, findThing, LEAVING, shareWord, TOPICS, type Topic } from './topics.ts'
 
 export type Priority = 'act' | 'pending' | 'fyi'
 export type State = 'still_open' | 'newly_resolved' | 'new_tonight' | 'resolved_earlier'
@@ -15,9 +15,15 @@ export interface Thread {
 export const last = (thread: Thread) => thread.entries.at(-1)!
 export const isOpen = (thread: Thread) => last(thread).open
 
+/** We have no word for what this is about. */
+const isVague = (entry: Entry) => entry.topic === 'other' || (entry.topic === 'equipment' && !findThing(entry.topic, entry.text))
+
 function sameMatter(thread: Thread, entry: Entry, room: string | null): boolean {
   if (thread.topic !== entry.topic || thread.thing !== findThing(entry.topic, entry.text)) return false
+  // Being in the same room is then not enough. Two items are better than a wrong merge that hides one of them.
+  if (isVague(entry) && !thread.entries.some((earlier) => shareWord(earlier.text, entry.text))) return false
   if (room || thread.room) return room === thread.room
+  if (isVague(entry)) return true
   const guest = entry.event?.guest
   if (guest && thread.entries.some((earlier) => earlier.event?.guest === guest)) return true
   // With no room and no guest, only link things that belong to the building, in the same place.
@@ -34,7 +40,7 @@ const REPAIRED = /\b(fixed|repaired|replaced|working again|plumber|electrician|t
 
 /** "501 is fixed now" does not say what was fixed. That is only clear when the room has one open repair. */
 function onlyOpenRepair(threads: Thread[], entry: Entry, room: string | null): Thread | undefined {
-  if (entry.topic !== 'other' || !room || !REPAIRED.test(entry.text)) return undefined
+  if (!isVague(entry) || !room || !REPAIRED.test(entry.text)) return undefined
   const repairs = threads.filter((thread) => thread.room === room && isOpen(thread) && REPAIRS.includes(thread.topic))
   return repairs.length === 1 ? repairs[0] : undefined
 }

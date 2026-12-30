@@ -113,7 +113,7 @@ export default function Page() {
 }
 
 function HandoverView({ handover }: { handover: Handover }) {
-  const { items, sources, warnings, hotel, morningDate } = handover
+  const { items, sources, leftOut, warnings, hotel, morningDate } = handover
   const groups = GROUPS.map((group) => ({ ...group, items: items.filter((item) => item.priority === group.priority) }))
   return (
     <>
@@ -139,6 +139,14 @@ function HandoverView({ handover }: { handover: Handover }) {
             ))}
           </div>
         ))}
+      {leftOut.length > 0 && (
+        <details>
+          <summary>Read as greetings and small talk ({leftOut.length})</summary>
+          {leftOut.map(({ id, when, text }) => (
+            <SourceView key={id} id={id} source={{ when, text }} />
+          ))}
+        </details>
+      )}
     </>
   )
 }

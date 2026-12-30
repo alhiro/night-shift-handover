@@ -1,4 +1,4 @@
-import { readEntries, type Entry } from './entries.ts'
+import { readEntries, type Entry, type LeftOut } from './entries.ts'
 import { findFlags, isForTool, join, whichWeekday } from './flags.ts'
 import type { HandoverRequest } from './input.ts'
 import type { Log } from './log.ts'
@@ -34,6 +34,7 @@ export interface Handover {
   hotel: { id: string; name: string }
   items: Item[]
   sources: Record<string, Source>
+  leftOut: LeftOut[]
   warnings: string[]
 }
 
@@ -111,10 +112,10 @@ export async function buildHandover(request: HandoverRequest, ask: Ask | null, l
   const hotel = { id: request.hotel.id, name: request.hotel.name }
   if (events.length === 0 && proseText.trim() === '') {
     log('empty_feed', {}, 'warn')
-    return { morningDate, hotel, items: [], sources: {}, warnings: ['No input received; verify the feed.'] }
+    return { morningDate, hotel, items: [], sources: {}, leftOut: [], warnings: ['No input received; verify the feed.'] }
   }
 
-  const { entries, warnings, missingNights, nothingLogged } = await readEntries(request, ask, log)
+  const { entries, leftOut, warnings, missingNights, nothingLogged } = await readEntries(request, ask, log)
   if (nothingLogged) warnings.push('Nothing was logged up to this morning; verify the feed.')
   for (const night of missingNights) {
     const effect = night === morningDate ? 'Verify the feed: the items below are from earlier nights.' : 'Items may have changed that night.'
@@ -144,7 +145,7 @@ export async function buildHandover(request: HandoverRequest, ask: Ask | null, l
     sources[id] = { text: quote, when, room, guest, status, translation: isTranslated(entry) ? entry.text : undefined }
   }
 
-  const handover = { morningDate, hotel, items, sources, warnings }
+  const handover = { morningDate, hotel, items, sources, leftOut, warnings }
   assertGrounded(handover, request, threads)
   for (const { id, refs, state, priority, reason, flags } of items) log('item', { id, refs, state, priority, reason, flags: flags.length })
   return handover

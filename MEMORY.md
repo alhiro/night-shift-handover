@@ -61,3 +61,21 @@ Status is one of: active, solved, replaced, recurring.
   the source.
 - **Do not try again:** matching single words such as "assistant" or "handover tool". Hotels have assistant managers, and
   tools that are down.
+
+## 9. A new sentence in the prompt brought back an extra item (solved)
+
+- **What happened:** the fix for 8 also told the model that a system that is down is "equipment". After that, 1 of 6 reads
+  of the sample gave 20 items: "system was down … so writing this up by hand" had become something to repair.
+- **How it was found:** the same morning sent six times to the deployed service, signed with another name each time.
+  `npm run repeat` now does this.
+- **Fix:** the sentence is gone, and code decides that this remark is small talk. Small talk is now listed in `leftOut`,
+  so a wrong call is visible.
+- **Do not try again:** changing the prompt without running `npm run repeat` on both sample mornings.
+
+## 10. Repairing lift 1 closed lift 2 (solved)
+
+- **What happened:** things were linked by name only, and two broken things without a known name counted as the same one.
+  A translation could also break a link: "lift" one night, "elevator" the next.
+- **How it was found:** a test written for the elevator case failed in a way nobody expected.
+- **Fix:** the number is part of the name, synonyms share one name, and matters without a name only link when they share a
+  telling word, such as "pillows".
