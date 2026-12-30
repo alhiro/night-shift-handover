@@ -36,7 +36,7 @@ test('a settled matter that comes back is new again, with its history', async ()
     event('04 23:30', 'Guest disputes the no-show charge.', { room: '503', type: 'finance_note', status: 'pending' }),
   ]
   const { items, brief } = await run('05', events)
-  assert.deepEqual(brief, ['pending new_tonight Room 503: charge'])
+  assert.deepEqual(brief, ['pending new_tonight Room 503: no-show or disputed charge'])
   assert.equal(items[0]!.refs.length, 3)
   assert.match(items[0]!.flags.join(), /Recorded as settled \(Tue 3 Mar 23:30\), then raised again/)
 })

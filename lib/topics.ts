@@ -38,13 +38,13 @@ const topics = {
     action: 'Make sure everyone is safe, then find out what happened.',
   },
   medical: {
-    label: 'guest wellbeing',
+    label: 'guest unwell',
     words: /\b(unwell|sick|medic\w+|ambulance|injur\w+|faint\w*|collapsed|bleeding|allerg\w+)\b|不舒服|受伤|\bsakit\b/i,
     action: 'Check on the guest.',
     needsRoom: true,
   },
   identity: {
-    label: 'booking name',
+    label: 'booking name mismatch',
     words: /\b(did|does)(n't| not) match\b|\bmismatch\b/i,
     action: 'Confirm the booking name with the booking channel.',
     cases: [[/\bOTA\b/, 'Confirm the booking name with the OTA.']],
@@ -57,7 +57,7 @@ const topics = {
     needsRoom: true,
   },
   occupancy: {
-    label: 'room record',
+    label: 'room looks unused',
     words: /\bnot slept in\b|\bno luggage\b|\b(nobody|no one)('s| has) been\b|\blooks (empty|vacant|unused)\b|\bchecked out early\b/i,
     action: 'Check the room, then correct the booking before billing another night.',
     needsRoom: true,
@@ -70,7 +70,7 @@ const topics = {
     needsRoom: true,
   },
   charge: {
-    label: 'charge',
+    label: 'no-show or disputed charge',
     words: /\bno-?show\b|\bdisput\w*|\b(over|double )charg\w*|\bcharged (\w+ )?twice\b/i,
     action: 'Decide whether to apply the charge.',
     cases: [[/disput|cancel|twice|double|overcharg/i, "Check the guest's claim before the charge is confirmed or reversed."]],
