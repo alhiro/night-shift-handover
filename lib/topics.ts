@@ -183,9 +183,13 @@ export function findAreas(text: string): string[] {
   return (text.match(AREA) ?? []).map((area) => area.toLowerCase())
 }
 
+// "Moved the guest to 502", "still in 502": the guest is there, the problem is not.
+const MOVED = /\b(?:moved|transferred|relocated|switched|still|now)\b[^.]{0,30}?\b(?:to|into|in)\s+(?:room\s+)?\d{3,4}\b/gi
+
 /** Rooms the text is about: a written list ("rooms 501, 502"), otherwise the first room number. */
 export function findRooms(text: string): string[] {
   const near = findNear(text)
+  text = text.replace(MOVED, ' ')
   const listed = [...text.matchAll(LIST)].flatMap((match) => match[1]!.match(/\d+/g) ?? [])
   const rooms = listed.length > 1 ? listed : (text.match(NUMBER) ?? []).slice(0, 1)
   return [...new Set(rooms)].filter((room) => room !== near)

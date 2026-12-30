@@ -2,7 +2,7 @@ import type { HandoverRequest, HotelEvent } from './input.ts'
 import type { Log } from './log.ts'
 import { looksForeign, readBlocks, readByRules, type Ask, type Reading } from './reader.ts'
 import { addDays, localHour, MONTHS, morningOf, nightLabel, timeLabel, weekday } from './time.ts'
-import { findNear, findRooms, findTopic, type Topic } from './topics.ts'
+import { findNear, findRooms, findTopic, TOPICS, type Topic } from './topics.ts'
 
 /** One logged matter, from an event or from the night log. */
 export interface Entry {
@@ -26,17 +26,16 @@ const OPEN = ['unresolved', 'pending', 'open']
 const TO_DO = /\b(holding|needs? to|waiting for|pending|not yet|still (waiting|needs?|to)|will (come|return|collect|call)|to be (collected|done|fixed|confirmed)|follow[- ]?up)\b/i
 const ROUTINE: Record<string, Topic> = { check_in: 'checkin', walk_in: 'walkin' }
 
-/** `readings` is only there for a foreign description. The model may have split it, so put it back together. */
-function fromEvent(event: HotelEvent, timezone: string, readings: Reading[] | undefined): Entry {
+/** `reading` is only there for a foreign description. */
+function fromEvent(event: HotelEvent, timezone: string, reading: Reading | undefined): Entry {
   const at = Date.parse(event.timestamp)
   const type = event.type ?? ''
   const status = event.status?.toLowerCase() ?? ''
-  const translation = readings?.every((reading) => reading.english) ? readings.map((reading) => reading.english).join(' ') : null
-  const text = translation ?? event.description
+  const text = reading?.english ?? event.description
   const closed = CLOSED.includes(status)
   const flags: string[] = []
 
-  let topic = readings?.[0]?.topic ?? findTopic(text)
+  let topic = reading?.topic ?? findTopic(text)
   if (topic === 'other') topic = findTopic(type.replaceAll('_', ' '))
   if (type === 'guest_message') topic = 'message'
   else if (closed && ROUTINE[type]) topic = ROUTINE[type]
@@ -55,7 +54,7 @@ function fromEvent(event: HotelEvent, timezone: string, readings: Reading[] | un
     hour: localHour(at, timezone),
     quote: event.description,
     text,
-    language: readings ? (translation ? readings[0]!.language : 'unknown') : 'en',
+    language: reading ? (reading.english ? reading.language : 'unknown') : 'en',
     topic,
     rooms: event.room ? [event.room] : findRooms(text),
     near: event.room ? null : findNear(text),
@@ -114,6 +113,30 @@ export function findDates(line: string, near: string): string[] {
   return []
 }
 
+// Sentence ends, also in Chinese. "Mr. Chen" and "6 a.m. today" are not sentence ends.
+const SENTENCE_END = /(?<=(?<!\b(?:Mr|Mrs|Ms|Dr|No|St|a\.m|p\.m))[.!?]\s+|[。！？])(?=\S)/i
+
+/** True when a sentence turns to another matter than the text before it. */
+function turnsAway(sentence: string, current: string): boolean {
+  const [rooms, roomsBefore] = [findRooms(sentence), findRooms(current)]
+  const [topic, topicBefore] = [findTopic(sentence), findTopic(current)]
+  if (rooms.length > 0 && roomsBefore.length > 0) return !rooms.some((room) => roomsBefore.includes(room))
+  if (rooms.length > 0) return topic !== 'other' || topicBefore === 'other'
+  if (topic === 'other' || topic === topicBefore) return false
+  // "Ambulance called" belongs to the room before it. "Coffee machine is broken" does not, "TV is broken too" does.
+  return roomsBefore.length === 0 || (TOPICS[topic].building === true && !/\b(also|too|there|as well)\b/i.test(sentence))
+}
+
+/** Cuts a paragraph where it turns to another matter. Code does this, not the model, so every run cuts the same way. */
+function splitParagraph(paragraph: string): string[] {
+  const blocks: string[] = []
+  for (const sentence of paragraph.split(SENTENCE_END)) {
+    if (blocks.length === 0 || turnsAway(sentence, blocks.at(-1)!)) blocks.push(sentence)
+    else blocks[blocks.length - 1] += sentence
+  }
+  return blocks.map((block) => block.trim())
+}
+
 interface Night {
   morning: string
   blocks: string[]
@@ -122,7 +145,9 @@ interface Night {
 const isHeading = (line: string) =>
   line.length < 140 && (/^\s*#/.test(line) || (/^\W*(night|shift|date|malam|tanggal)\b/i.test(line) && !/[.!?]\s*$/.test(line)))
 
-/** Splits the free-text log into nights, and each night into blocks (one bullet or paragraph each). */
+const BULLET = /^\s*(?:[-*•–]|\d{1,2}[.)])\s+/
+
+/** Splits the free-text log into nights, and each night into blocks: one per bullet, one per matter in a paragraph. */
 export function splitLog(prose: string, morningDate: string): { nights: Night[]; warnings: string[] } {
   const nights: Night[] = []
   const before: string[] = [] // text above the first dated heading
@@ -130,8 +155,8 @@ export function splitLog(prose: string, morningDate: string): { nights: Night[];
   let blocks = before
   let current = ''
   const flush = () => {
-    const block = current.replace(/^\s*(?:[-*•–]|\d{1,2}[.)])\s+/, '').trim()
-    if (block !== '') blocks.push(block)
+    const block = current.replace(BULLET, '').trim()
+    if (block !== '') blocks.push(...(BULLET.test(current) ? [block] : splitParagraph(block)))
     current = ''
   }
 
@@ -152,7 +177,7 @@ export function splitLog(prose: string, morningDate: string): { nights: Night[];
     } else if (line.trim() === '' || /^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) {
       flush()
     } else {
-      if (/^\s*(?:[-*•–]|\d{1,2}[.)])\s+/.test(line)) flush()
+      if (BULLET.test(line)) flush()
       current += (current ? '\n' : '') + line
     }
   }
@@ -212,8 +237,7 @@ export async function readEntries(request: HandoverRequest, ask: Ask | null, log
 
   const chatter: string[] = []
   readNights.forEach((night, index) => {
-    const readings = nightsRead[index]!.readings.flat()
-    readings.forEach((reading, position) => {
+    nightsRead[index]!.readings.forEach((reading, position) => {
       const id = `log-${night.morning}-${String(position + 1).padStart(2, '0')}`
       if (reading.chatter) chatter.push(id)
       else entries.push(fromLog(reading, id, night.morning))

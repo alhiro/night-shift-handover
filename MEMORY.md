@@ -33,3 +33,11 @@ Status is one of: active, solved, replaced, recurring.
 - **What happened:** a made-up feed had "needs a new scan for the police report system". The word "police" won.
 - **Fix:** the order in `lib/topics.ts` matters. Specific topics come first.
 - **Do not try again:** adding a single strong word to a topic without a test that uses it in another meaning.
+
+## 6. The same request gave 19 items once and 20 items the next time (solved)
+
+- **What happened:** the model was allowed to split a block. Sometimes it cut "the guest is fine, still in …" out of the
+  aircon bullet and made it a matter of its own.
+- **How it was found:** the same request sent several times to the deployed service, then `log_read` in the runtime logs.
+- **Fix:** code cuts the log into matters (`splitLog`), the model gives exactly one answer per block.
+- **Do not try again:** letting the model decide how many entries there are.
