@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { gateway } from './gateway.ts'
+import { claude } from './claude.ts'
 import { buildHandover } from './handover.ts'
 import { InputError, parseRequest } from './input.ts'
 import { createLog } from './log.ts'
@@ -16,7 +16,7 @@ export async function handle(request: Request, build = buildHandover): Promise<R
     log = createLog({ requestId, hotelId: input.hotel.id, morningDate: input.morningDate })
     log('request', { events: input.events.length, proseChars: input.proseText.length })
 
-    const handover = await build(input, gateway(request.headers), log)
+    const handover = await build(input, claude(), log)
     const count = (priority: string) => handover.items.filter((item) => item.priority === priority).length
     log('handover', { act: count('act'), pending: count('pending'), fyi: count('fyi'), warnings: handover.warnings, ms: Date.now() - started })
     return reply(200, handover)

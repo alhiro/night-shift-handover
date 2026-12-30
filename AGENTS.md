@@ -18,7 +18,7 @@ handover for one morning. The page at `/` calls the same endpoint.
 | 7 | `lib/handle.ts` | HTTP, errors and logs. `app/handover/route.ts` only calls it |
 
 `lib/topics.ts` holds the hotel knowledge: which words mean which topic, and the default action.
-`lib/gateway.ts` is the only file that talks to a model.
+`lib/claude.ts` is the only file that talks to a model. It needs `ANTHROPIC_API_KEY`; without it the word rules read the log.
 
 ## Rules
 
