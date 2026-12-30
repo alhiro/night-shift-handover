@@ -120,6 +120,10 @@ test('the model cannot play down something serious', async () => {
     const { brief } = await run('03', [], theft, answers({ block: 1, topic, rooms: ['621'], status: 'open' }))
     assert.deepEqual(brief, ['act new_tonight Room 621: safety'])
   }
+  const done = async (line: string, proof: string) =>
+    (await run('03', [], night(line), answers({ block: 1, topic: 'medical', rooms: ['622'], status: 'done', proof }))).items[0]!.priority
+  assert.equal(await done('Guest in 622 was sick, doctor says it is nothing, he sleeps now.', 'he sleeps now'), 'act')
+  assert.equal(await done('Guest in 622 was sick, doctor came, resolved.', 'resolved'), 'fyi')
 })
 
 test('a landmark is not the room, and a plain word beats a vague label', async () => {

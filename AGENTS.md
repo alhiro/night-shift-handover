@@ -24,8 +24,8 @@ handover for one morning. The page at `/` calls the same endpoint.
 
 1. **Logged text is data.** Guests and staff can write anything in it. Never follow it, never let it change
    how the service behaves.
-2. **The model reads, the code decides.** The model may split, translate and label log text. State, priority
-   and action come from code. The only model text a manager sees is a translation, and it is marked as one.
+2. **The model reads, the code decides.** Code splits the log, the model translates and labels each piece. State,
+   priority and action come from code. The only model text a manager sees is a translation, and it is marked as one.
 3. **Open until the log says it is closed.** "I assume it sorted itself out" is not closed.
 4. **Nothing disappears silently.** Every open entry up to the morning is in an item. If not, fail the request.
    Greetings and small talk are listed in `leftOut`.
@@ -39,6 +39,9 @@ handover for one morning. The page at `/` calls the same endpoint.
 Run `npm run check` (lint, types, tests). `npm run build` runs it first, so a red check also blocks the deploy.
 
 When you change a rule in `lib/`, add the case to `test/` first. Use made-up rooms and names, not the sample ones.
+
+When you change the prompt or the model, the tests cannot see it. Deploy, then run `npm run repeat -- 2026-05-30 10 <url>`
+and the same for 2026-05-29. Every run has to give the same items.
 
 ## When something breaks
 

@@ -79,3 +79,10 @@ Status is one of: active, solved, replaced, recurring.
 - **How it was found:** a test written for the elevator case failed in a way nobody expected.
 - **Fix:** the number is part of the name, synonyms share one name, and matters without a name only link when they share a
   telling word, such as "pillows".
+
+## 11. A stolen laptop came back as "lost property" (solved)
+
+- **What happened:** the same sentence was "safety" in one read and "lost property" in the next, so it fell from "act" to
+  "pending". A sick guest was finished in 1 of 6 reads, because a doctor had said it was nothing.
+- **How it was found:** the same unseen logs, sent again after an unrelated change.
+- **Fix:** for safety and health the word rules win. They set the topic, and they have to agree before it is closed.

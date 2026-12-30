@@ -48,7 +48,7 @@ For each entry:
 
 const NOT_DONE = /\b(not|never|still|no one|nobody|needs?|pending|waiting|please|chase|\w+n't)\b/i
 const DONE =
-  /\b(resolved|fixed|sorted|settled|solved|repaired|cleared|returned|refunded|completed|all (fine|good|ok(ay)?)|tested ok|no issues?|smooth|(working|running) again|back to normal)\b|settle 了|解决了|修好了|处理好了|\b(sudah (beres|selesai|diperbaiki)|dah (settle|siap))\b/i
+  /\b(resolved|fixed|sorted|settled|solved|repaired|cleared|returned|refunded|completed|all (fine|good|ok(ay)?)|false alarm|tested ok|no issues?|smooth|(working|running) again|back to normal)\b|settle 了|解决了|修好了|处理好了|\b(sudah (beres|selesai|diperbaiki)|dah (settle|siap))\b/i
 const GREETING = /^\W*(ok(ay)?,? )?(hi|hello|hey|good (morning|evening)|dear|morning|that's (it|all)|thanks|thank you|few things|(pretty |very |all )?quiet|nothing (else|to report|happened))\b/i
 
 // "System was down, so I am writing this by hand" is why the log exists, not a matter to hand over.
@@ -111,9 +111,12 @@ function check(answer: Answer, quote: string, reject: (reason: string) => void):
   if (answer.status === 'chatter') reject('called chatter, but it names a room or a problem')
 
   // "Done" needs proof in the log's own words. Neither "done" nor "routine" survives an "I assume" or a "still not".
+  // For something serious the word rules have to agree as well.
   const proven = answer.proof !== '' && quote.includes(answer.proof) && !/\b(not|never|still)\b/i.test(answer.proof)
   const closed = !HEDGE.test(text) && ((answer.status === 'done' && proven) || (answer.status === 'routine' && !NOT_DONE.test(text)))
-  if (['done', 'routine'].includes(answer.status) && !closed) reject(`no proof that it is ${answer.status}`)
+  const serious = SERIOUS.includes(rules.topic) || SERIOUS.includes(answer.topic)
+  const open = !closed || (serious && rules.open)
+  if (['done', 'routine'].includes(answer.status) && open) reject(`no proof that it is ${answer.status}`)
 
   // A landmark or the room a guest moved to is not where the problem is.
   const named = answer.rooms.filter((room) => allRooms(text).includes(room))
@@ -128,7 +131,7 @@ function check(answer: Answer, quote: string, reject: (reason: string) => void):
     english,
     topic: byWords ? rules.topic : answer.topic,
     rooms: named.length > 0 ? named : rules.rooms,
-    open: !closed,
+    open,
     chatter: false,
   }
 }
