@@ -101,3 +101,11 @@ Status is one of: active, solved, replaced, recurring.
 - **How it was found:** a small feed sent to the deployed service, after the tests were green.
 - **Fix:** names that say what they mean, such as `unpaidBill` and `refundOrInvoice`. `npm run labels` sends 26 sentences the
   word rules do not know and counts how many get the right label.
+
+## 14. `next dev` wrote its own rules into AGENTS.md (solved)
+
+- **What happened:** starting the dev server added two blocks for coding agents to `AGENTS.md`, and `git add -A` committed
+  them in `0460b90`.
+- **How it was found:** reading `AGENTS.md` again after the last commit.
+- **Fix:** `agentRules: false` and `agentUpgrade: false` in `next.config.ts`.
+- **Do not try again:** committing with `git add -A` without looking at `git diff --stat` first.
