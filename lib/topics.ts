@@ -17,7 +17,7 @@ interface TopicInfo {
 }
 
 export const LEAVING =
-  /\bguests? (is |are )?leaving|\bleaving (at |by )?\d|\b(checks?|checking) out\b|\bbefore check-?out\b|\bflight\b|\bto the airport\b|退房|赶飞机/i
+  /\bguests? (is |are )?leaving|\bleaving (at |by )?\d|\b(checks?|checking) out\b|(?<!\bafter )\bcheck-?out\b|\bflight\b|\bto the airport\b|退房|赶飞机/i
 
 /** "I assume", "I think": someone hopes it is fine, nobody checked. */
 export const HEDGE = /\b(assum\w+|guess|probably|presumably|hopefully|i think|should be (fine|ok|sorted))\b/i
@@ -31,7 +31,7 @@ const topics = {
   },
   message: {
     label: 'guest note',
-    words: /\b(handed in|left|passed) (us )?an? (\w+ )?(note|letter|message)\b/i,
+    words: /\b(guest|he|she|they|mr|mrs|ms|man|lady|couple)\b.{0,20}\b(handed in|left|passed) (us )?an? (\w+ )?(note|letter|message)\b/i,
     action: 'Read the note and decide. Nothing in it has been approved.',
   },
   passport: {
@@ -156,6 +156,10 @@ const topics = {
     label: 'lost property',
     words: /\b(lost|left behind)\b/i,
     action: 'Keep looking and update the guest.',
+    cases: [
+      [/\b(not|never|nothing|\w+n't)\b.{0,15}\bfound\b/i, 'Keep looking and update the guest.'],
+      [/\bfound\b/i, 'Give it back to the guest.'],
+    ],
     needsRoom: true,
   },
   equipment: {
@@ -199,7 +203,7 @@ export function shareWord(a: string, b: string): boolean {
   return words(a).some((word) => words(b).includes(word))
 }
 
-const LIST = /\brooms?\s+(\d{2,4}(?:\s*(?:,|&|and)\s*(?:and\s+)?\d{2,4})*)/gi
+const LIST = /\brooms?[\s,:(]+(\d{2,4}(?:\s*(?:,|&|and)\s*(?:and\s+)?\d{2,4})*)|\b(\d{3,4}(?:\s*(?:,|&|and)\s*(?:and\s+)?\d{3,4})+)\b/gi
 const LANDMARK = /\b(?:near|outside|beside|opposite|next to)\s+(?:room\s+)?(\d{3,4})\b/i
 // A room number: 3 or 4 digits that are not money, a year or a time, or 2 digits right after "room".
 const NUMBER =
@@ -227,9 +231,9 @@ export function allRooms(text: string): string[] {
   return [...new Set(text.replace(MOVED, ' ').match(NUMBER) ?? [])].filter((room) => room !== near)
 }
 
-/** Rooms the text is about: a written list ("rooms 501, 502"), otherwise the first room named. */
+/** Rooms the text is about: a written list ("rooms 501, 502" or "501 and 502"), otherwise the first room named. */
 export function findRooms(text: string): string[] {
   const rooms = allRooms(text)
-  const listed = [...text.matchAll(LIST)].flatMap((match) => match[1]!.match(/\d+/g) ?? []).filter((room) => rooms.includes(room))
+  const listed = [...text.matchAll(LIST)].flatMap((match) => (match[1] ?? match[2]!).match(/\d+/g) ?? []).filter((room) => rooms.includes(room))
   return listed.length > 1 ? [...new Set(listed)] : rooms.slice(0, 1)
 }

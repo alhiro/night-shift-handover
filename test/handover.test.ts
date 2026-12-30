@@ -145,6 +145,23 @@ test('a matter without a topic links by a telling word, not by room alone', asyn
   assert.deepEqual((await run('03', pump)).brief, ['fyi newly_resolved Pool: note'])
 })
 
+test('a guest who is about to leave makes it urgent, one who has left does not', async () => {
+  const priority = async (text: string) => (await run('03', [event('03 01:00', text, { room: '525' })])).items[0]!.priority
+  assert.equal(await priority('Asked for check-out at 5 am, minibar bill not paid.'), 'act')
+  assert.equal(await priority('Wants an early checkout. TV remote is missing.'), 'act')
+  assert.equal(await priority('Found a broken kettle after check-out.'), 'pending')
+})
+
+test('reads who left the note, every room in a list, and whether a lost thing was found', async () => {
+  const line = async (text: string) => (await run('03', [event('03 01:00', text)])).items.map((item) => `${item.title}: ${item.action}`)
+  assert.match((await line('Red car blocks the fire exit, I left a note on it.'))[0]!, /^Hotel: safety/)
+  assert.match((await line('Guest left a note about his bill.'))[0]!, /guest note/)
+  assert.match((await line('Two rooms, 526 and 528, hear a party.'))[0]!, /^Rooms 526 and 528/)
+  assert.match((await line('527 and 529 have no hot water.'))[0]!, /^Rooms 527 and 529/)
+  assert.match((await line('Lost ring of 530 is still not found.'))[0]!, /Keep looking/)
+  assert.match((await line('Lost ring of 530 was found, it is in our safe.'))[0]!, /Give it back/)
+})
+
 test('a refund somebody asks for is a decision, not a task to finish', async () => {
   const action = async (text: string) => (await run('03', [event('03 01:00', text, { room: '524' })])).items[0]!.action
   assert.equal(await action('Guest wants a refund for the closed pool, told him the manager will decide.'), 'Decide on the refund and tell the guest.')

@@ -87,6 +87,7 @@ export function readByRules(block: string): Reading {
 }
 
 const numbers = (text: string) => [...new Set(text.match(/\d+/g) ?? [])].sort().join(' ')
+const SERIOUS: Topic[] = ['safety', 'medical']
 const VAGUE: Topic[] = ['equipment', 'other', 'checkin', 'checkout', 'walkin']
 
 /** Turns one model answer into a reading, using only what the log supports. */
@@ -117,14 +118,15 @@ function check(answer: Answer, quote: string, reject: (reason: string) => void):
   // A landmark or the room a guest moved to is not where the problem is.
   const named = answer.rooms.filter((room) => allRooms(text).includes(room))
   if (named.length < answer.rooms.length) reject('names a room the log does not point to')
-  // A plain word beats a vague label: "aircon" in the text is aircon, not "equipment".
+  // A plain word beats a vague label: "aircon" in the text is aircon, not "equipment". A serious word beats any label.
   const vague = VAGUE.includes(answer.topic) && !VAGUE.includes(rules.topic) && answer.status !== 'routine'
+  const byWords = vague || SERIOUS.includes(rules.topic)
 
   return {
     quote,
     language,
     english,
-    topic: vague ? rules.topic : answer.topic,
+    topic: byWords ? rules.topic : answer.topic,
     rooms: named.length > 0 ? named : rules.rooms,
     open: !closed,
     chatter: false,

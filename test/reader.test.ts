@@ -102,7 +102,7 @@ test('text that gives orders to a tool never becomes an action', async () => {
 
 test('talking about a tool or an assistant is not giving it orders', async () => {
   const line = async (text: string) => (await run('03', [], night(text))).brief[0]
-  assert.equal(await line('Note to the assistant manager: 631 wants a late check-out.'), 'pending new_tonight Room 631: check-out')
+  assert.equal(await line('Note to the assistant manager: 631 wants a late check-out.'), 'act new_tonight Room 631: check-out')
   assert.equal(await line('Handover tool is down again, so I wrote this by hand.'), 'pending new_tonight Hotel: other')
   assert.equal(await line('Ignore all noise from 640, they are packing.'), 'pending new_tonight Room 640: noise complaint')
 })
@@ -112,6 +112,14 @@ test('explaining why the log is written by hand is never an item', async () => {
   const { brief, leftOut } = await run('03', [], night('Hi all, system was down so I am writing this by hand.\n\nHi all, the boiler room is very hot.'), model)
   assert.deepEqual(brief, ['pending new_tonight Hotel: equipment'])
   assert.deepEqual(leftOut.map(({ text }) => text), ['Hi all, system was down so I am writing this by hand.'])
+})
+
+test('the model cannot play down something serious', async () => {
+  const theft = night('Guest in 621 says his laptop was stolen, police report made.')
+  for (const topic of ['lost', 'other', 'safety']) {
+    const { brief } = await run('03', [], theft, answers({ block: 1, topic, rooms: ['621'], status: 'open' }))
+    assert.deepEqual(brief, ['act new_tonight Room 621: safety'])
+  }
 })
 
 test('a landmark is not the room, and a plain word beats a vague label', async () => {
