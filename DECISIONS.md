@@ -100,7 +100,7 @@ again. Checking this way caught three more mistakes, all in [MEMORY.md](MEMORY.m
 npm run repeat -- 2026-05-30 10 https://night-shift-handover-lake.vercel.app
 ```
 
-Same check against the deployed service at `0460b90`: 10 of 10 fresh reads gave the same 19 items for 30 May, and 10 of 10
+Same check against the deployed service at `c8d75da`: 10 of 10 fresh reads gave the same 19 items for 30 May, and 10 of 10
 the same 13 items for 29 May.
 
 The model is worth its trouble: of 26 new sentences the word rules alone label 5 right. With the model it was 26, 25 and 25
