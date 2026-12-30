@@ -36,7 +36,7 @@ test('rejects wrong field types and says where', () => {
   assert.throws(send({ events: {} }), InputError)
   assert.throws(send({ proseText: null }), InputError)
   assert.throws(send({ proseText: undefined }), InputError)
-  assert.throws(send({ hotel: { ...good.hotel, timezone: 'Mars/Base' } }), InputError)
+  for (const timezone of ['Mars/Base', '+99:00', '8', '']) assert.throws(send({ hotel: { ...good.hotel, timezone } }), InputError, timezone)
   assert.throws(send({ events: [{ ...event, room: 204 }] }), (error: InputError) => error.details[0]!.startsWith('events.0.room'))
 })
 

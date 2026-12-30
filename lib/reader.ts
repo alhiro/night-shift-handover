@@ -53,7 +53,7 @@ const HEDGE = /\b(assum\w+|guess|probably|presumably|hopefully|i think|should be
 const NOT_DONE = /\b(not|never|still|no one|nobody|needs?|pending|waiting|please|chase|\w+n't)\b/i
 const DONE =
   /\b(resolved|fixed|sorted|settled|solved|repaired|cleared|returned|refunded|completed|all (fine|good|ok(ay)?)|tested ok|no issues?|smooth|(working|running) again|back to normal)\b|settle 了|解决了|修好了|处理好了|\b(sudah (beres|selesai|diperbaiki)|dah (settle|siap))\b/i
-const GREETING = /^\W*(hi|hello|hey|good (morning|evening)|dear|morning|that's (it|all)|thanks|thank you|few things|(pretty |very )?quiet|nothing else)\b/i
+const GREETING = /^\W*(hi|hello|hey|good (morning|evening)|dear|morning|that's (it|all)|thanks|thank you|few things|(pretty |very |all )?quiet|nothing (else|to report|happened))\b/i
 
 const count = (text: string, pattern: RegExp) => text.match(pattern)?.length ?? 0
 
@@ -100,7 +100,7 @@ function check(answer: Answer, quote: string, reject: (reason: string) => void):
   }
 
   const foreign = otherScript(quote) || !['en', ''].includes(answer.language.toLowerCase())
-  const rooms = answer.rooms.filter((room) => new RegExp(`(?<!\\d)${room.replace(/\D/g, '') || 'none'}(?!\\d)`).test(quote))
+  const rooms = answer.rooms.filter((room) => quote.match(/\d+/g)?.includes(room))
   if (rooms.length < answer.rooms.length) reject('room is not in the quote')
 
   let english: string | null = quote
@@ -110,21 +110,14 @@ function check(answer: Answer, quote: string, reject: (reason: string) => void):
     english = same ? answer.english.trim() : null
   }
 
-  // "Done" needs proof in the log's own words, with no "I assume" next to it.
+  // "Done" needs proof in the log's own words. Neither "done" nor "routine" survives an "I assume" or a "still not".
+  const text = english ?? quote
   const proven = answer.proof !== '' && quote.includes(answer.proof) && !/\b(not|never|still)\b/i.test(answer.proof)
-  const hedged = HEDGE.test(quote) || HEDGE.test(answer.english)
-  const done = answer.status === 'done' && proven && !hedged
-  if (answer.status === 'done' && !done) reject('no proof that it is done')
+  const closed = !HEDGE.test(text) && ((answer.status === 'done' && proven) || (answer.status === 'routine' && !NOT_DONE.test(text)))
+  if (answer.status !== 'open' && !closed) reject(`no proof that it is ${answer.status}`)
 
-  return {
-    quote,
-    language: foreign ? answer.language : 'en',
-    english,
-    topic: answer.topic,
-    rooms,
-    open: !done && (answer.status !== 'routine' || hedged),
-    chatter: false,
-  }
+  const language = foreign ? answer.language : 'en'
+  return { quote, language, english, topic: answer.topic, rooms: rooms.length > 0 ? rooms : rules.rooms, open: !closed, chatter: false }
 }
 
 /** True when the quotes leave out a part of the block that names a room or a problem. */
@@ -166,6 +159,7 @@ export async function readBlocks(blocks: string[], ask: Ask | null, log: Log): P
         return [readByRules(block)]
       })
       log('log_read', { reader: 'model', blocks: blocks.length, attempt, ms: Date.now() - started, rejected })
+      if (cache.size > 1000) cache.clear()
       cache.set(key, readings)
       return { readings, usedModel: true }
     } catch (error) {

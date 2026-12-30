@@ -162,6 +162,13 @@ test('reads several nights from one log and ignores later ones', async () => {
   assert.match((await run('03', [], '## Night of Sun 2 March\n\n- Lift is stuck.')).warnings[0]!, /does not match the calendar/)
 })
 
+test('two people can write about the same night, and a quiet night is not a missing one', async () => {
+  const twice = await run('03', [], '## Night of Mon 2 March\n\n- Lift is stuck.\n\n## Night of Mon 2 March (second page)\n\n- TV in 523 is broken.')
+  assert.deepEqual(twice.items.map((item) => item.refs), [['log-2026-03-03-01'], ['log-2026-03-03-02']])
+  const quiet = await run('04', [event('02 23:30', 'Lift is stuck.')], '## Night of Tue 3 March\n\nNothing to report.')
+  assert.deepEqual(quiet.warnings.filter((warning) => warning.includes('Nothing was logged')), [])
+})
+
 test('refuses to send a handover that is not backed by the input', () => {
   const request = { hotel, events: [event('03 01:00', 'TV is broken.')], proseText: '', morningDate: '2026-03-03' }
   const base = { morningDate: request.morningDate, hotel, items: [], warnings: [] }

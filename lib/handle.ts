@@ -18,7 +18,7 @@ export async function handle(request: Request, build = buildHandover): Promise<R
 
     const handover = await build(input, claude(), log)
     const count = (priority: string) => handover.items.filter((item) => item.priority === priority).length
-    log('handover', { act: count('act'), pending: count('pending'), fyi: count('fyi'), warnings: handover.warnings, ms: Date.now() - started })
+    log('handover', { act: count('act'), pending: count('pending'), fyi: count('fyi'), warnings: handover.warnings.length, ms: Date.now() - started })
     return reply(200, handover)
   } catch (error) {
     if (error instanceof InputError) {

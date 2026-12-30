@@ -1,4 +1,4 @@
-import { missingNights, readEntries, type Entry } from './entries.ts'
+import { readEntries, type Entry } from './entries.ts'
 import { findFlags, join, TO_A_MACHINE, whichWeekday } from './flags.ts'
 import type { HandoverRequest } from './input.ts'
 import type { Log } from './log.ts'
@@ -114,9 +114,9 @@ export async function buildHandover(request: HandoverRequest, ask: Ask | null, l
     return { morningDate, hotel, items: [], sources: {}, warnings: ['No input received; verify the feed.'] }
   }
 
-  const { entries, warnings } = await readEntries(request, ask, log)
-  if (entries.length === 0) warnings.push('Nothing was logged up to this morning; verify the feed.')
-  for (const night of missingNights(entries, morningDate)) {
+  const { entries, warnings, missingNights, nothingLogged } = await readEntries(request, ask, log)
+  if (nothingLogged) warnings.push('Nothing was logged up to this morning; verify the feed.')
+  for (const night of missingNights) {
     const effect = night === morningDate ? 'Verify the feed: the items below are from earlier nights.' : 'Items may have changed that night.'
     warnings.push(`Nothing was logged for the ${nightLabel(night)}. ${effect}`)
   }

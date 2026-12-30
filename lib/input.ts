@@ -3,7 +3,7 @@ import { offsetMinutes } from './time.ts'
 
 function isTimezone(value: string): boolean {
   try {
-    return Number.isFinite(offsetMinutes(value, Date.now()))
+    return Math.abs(offsetMinutes(value, Date.now())) <= 14 * 60
   } catch {
     return false
   }

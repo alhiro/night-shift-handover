@@ -26,15 +26,17 @@ const OPEN = ['unresolved', 'pending', 'open']
 const TO_DO = /\b(holding|needs? to|waiting for|pending|not yet|still (waiting|needs?|to)|will (come|return|collect|call)|to be (collected|done|fixed|confirmed)|follow[- ]?up)\b/i
 const ROUTINE: Record<string, Topic> = { check_in: 'checkin', walk_in: 'walkin' }
 
-function fromEvent(event: HotelEvent, timezone: string, reading: Reading | null): Entry {
+/** `readings` is only there for a foreign description. The model may have split it, so put it back together. */
+function fromEvent(event: HotelEvent, timezone: string, readings: Reading[] | undefined): Entry {
   const at = Date.parse(event.timestamp)
   const type = event.type ?? ''
   const status = event.status?.toLowerCase() ?? ''
-  const text = reading?.english ?? event.description
+  const translation = readings?.every((reading) => reading.english) ? readings.map((reading) => reading.english).join(' ') : null
+  const text = translation ?? event.description
   const closed = CLOSED.includes(status)
   const flags: string[] = []
 
-  let topic = reading?.topic ?? findTopic(text)
+  let topic = readings?.[0]?.topic ?? findTopic(text)
   if (topic === 'other') topic = findTopic(type.replaceAll('_', ' '))
   if (type === 'guest_message') topic = 'message'
   else if (closed && ROUTINE[type]) topic = ROUTINE[type]
@@ -43,7 +45,7 @@ function fromEvent(event: HotelEvent, timezone: string, reading: Reading | null)
   const toDo = closed && TO_DO.test(text)
   if (toDo) flags.push('Marked resolved in the system, but the text says something is still to be done.')
   if (!closed && !OPEN.includes(status)) flags.push(status ? `Unknown status "${event.status}", treated as open.` : 'No status was logged, treated as open.')
-  if (!closed && !readByRules(text).open) flags.push(`The text reads as finished, but the status is "${event.status}".`)
+  if (OPEN.includes(status) && !readByRules(text).open) flags.push(`The text reads as finished, but the status is "${event.status}".`)
   if (event.description.trim() === '') flags.push('The entry has no description.')
 
   return {
@@ -53,7 +55,7 @@ function fromEvent(event: HotelEvent, timezone: string, reading: Reading | null)
     hour: localHour(at, timezone),
     quote: event.description,
     text,
-    language: reading ? (reading.english ? reading.language : 'unknown') : 'en',
+    language: readings ? (translation ? readings[0]!.language : 'unknown') : 'en',
     topic,
     rooms: event.room ? [event.room] : findRooms(text),
     near: event.room ? null : findNear(text),
@@ -139,8 +141,9 @@ export function splitLog(prose: string, morningDate: string): { nights: Night[];
       flush()
       const last = dates.at(-1)!
       const isMorning = dates.length > 1 || (/\bmorning\b/i.test(line) && !/\bnight\b/i.test(line))
-      const night = { morning: isMorning ? last : addDays(last, 1), blocks: [] }
-      nights.push(night)
+      const morning = isMorning ? last : addDays(last, 1)
+      let night = nights.find((known) => known.morning === morning)
+      if (!night) nights.push((night = { morning, blocks: [] }))
       blocks = night.blocks
       const said = /\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*\s+\d/i.exec(line)?.[1]
       if (said && weekday(dates[0]!).toLowerCase() !== said.toLowerCase()) {
@@ -204,7 +207,7 @@ export async function readEntries(request: HandoverRequest, ask: Ask | null, log
     .sort((a, b) => Date.parse(a.timestamp) - Date.parse(b.timestamp))
     .map((event) => {
       const index = foreign.indexOf(event)
-      return fromEvent(event, hotel.timezone, index < 0 ? null : (foreignRead!.readings[index]![0] ?? readByRules(event.description)))
+      return fromEvent(event, hotel.timezone, foreignRead!.readings[index])
     })
 
   const chatter: string[] = []
@@ -230,12 +233,11 @@ export async function readEntries(request: HandoverRequest, ask: Ask | null, log
     nightsLeftOut: nights.length - readNights.length,
     reader: usedModel ? 'model' : 'rules',
   })
-  return { entries, warnings, usedModel }
-}
 
-/** Nights in the past week, after the first logged one, that have no entries at all. */
-export function missingNights(entries: Entry[], morningDate: string): string[] {
-  const logged = new Set(entries.map((entry) => entry.morning))
+  // Nights in the past week, after the first logged one, that nobody wrote anything about.
+  const logged = new Set([...entries.map((entry) => entry.morning), ...readNights.filter((night) => night.blocks.length > 0).map((night) => night.morning)])
+  const first = [...logged].sort()[0]
   const week = [6, 5, 4, 3, 2, 1, 0].map((days) => addDays(morningDate, -days))
-  return week.filter((day) => day > (entries[0]?.morning ?? morningDate) && !logged.has(day))
+  const missingNights = first ? week.filter((day) => day > first && !logged.has(day)) : []
+  return { entries, warnings, missingNights, nothingLogged: !first }
 }

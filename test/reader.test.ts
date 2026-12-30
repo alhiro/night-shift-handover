@@ -49,6 +49,12 @@ test('needs proof from the log before it closes anything', async () => {
   assert.equal(items[0]!.priority, 'fyi')
 })
 
+test('does not let the model wave a broken thing through as routine', async () => {
+  const line = 'TV in 612 is broken, still waiting for the vendor.'
+  const { items } = await run('03', [], night(line), answers({ block: 1, quote: line, topic: 'equipment', rooms: ['612'], status: 'routine' }))
+  assert.equal(items[0]!.priority, 'pending')
+})
+
 test('a block the model skips or calls chatter still reaches the manager', async () => {
   const log = night('Hi all, quiet night.', 'Water dripping in 604.', 'Smoke smell in 605.')
   const { brief } = await run('03', [], log, answers({ block: 1, quote: '', topic: 'other', status: 'chatter' }, { block: 2, quote: '', topic: 'other', status: 'chatter' }))
@@ -90,6 +96,14 @@ test('reads the same night once, so repeated requests agree', async () => {
   const [first, second] = [await run('03', [], log, ask), await run('03', [], log, ask)]
   assert.deepEqual(first, second)
   assert.equal(calls, 1)
+})
+
+test('keeps the whole description when the model splits a foreign event', async () => {
+  const words = 'Lampu kamar 613 mati. Tamu minta pindah kamar.'
+  const part = (quote: string, english: string) => ({ block: 1, quote, language: 'id', english, topic: 'equipment', rooms: ['613'], status: 'open' })
+  const ask = answers(part('Lampu kamar 613 mati.', 'The lamp in room 613 is off.'), part('Tamu minta pindah kamar.', 'The guest asks for another room.'))
+  const { items } = await run('03', [event('03 01:00', words, { room: '613' })], '', ask)
+  assert.match(items[0]!.detail, /The lamp in room 613 is off\. The guest asks for another room\./)
 })
 
 test('translates events too, but their own status decides', async () => {
